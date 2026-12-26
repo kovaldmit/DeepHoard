@@ -87,3 +87,35 @@ def empty_cache() -> None:
         torch.mps.empty_cache()
     elif DEVICE == "xpu":
         torch.xpu.empty_cache()
+
+
+def out_of_memory(e: Exception) -> bool:
+    """torch.OutOfMemoryError on CUDA, a RuntimeError "... out of memory" on MPS; Intel's driver has words of its own
+    (UR_RESULT_ERROR_OUT_OF_DEVICE_MEMORY)."""
+    t = str(e).lower()
+    return "out of memory" in t or "out_of_device_memory" in t
+
+
+def in_parts(parts: list[list], run, smaller=None):
+    """run(part) for every part, in order: yields (part, result). A part the card has no memory for is cut in two and
+    tried again, so one heavy page does not end the search; smaller(half) then tells the caller which size to keep to.
+    A part of one item that does not fit is a real error and is raised."""
+    todo = parts[::-1]
+    while todo:
+        part = todo.pop()
+        full = False
+        try:
+            res = run(part)
+        except RuntimeError as e:
+            if len(part) == 1 or not out_of_memory(e):
+                raise
+            full = True
+        if full:  # out of the except block, so the failed tensors are already freed
+            empty_cache()
+            h = len(part) // 2
+            print(f"GPU memory is full: a batch of {len(part)} goes in two parts", flush=True)
+            if smaller:
+                smaller(part[h:])
+            todo += [part[h:], part[:h]]
+            continue
+        yield part, res

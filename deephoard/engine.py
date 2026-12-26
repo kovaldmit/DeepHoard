@@ -23,7 +23,7 @@ from transformers import TrOCRProcessor, VisionEncoderDecoderModel  # noqa: E402
 from transformers.modeling_outputs import BaseModelOutput  # noqa: E402
 
 from . import config
-from .device import DEVICE, model_dtype, synchronize
+from .device import DEVICE, in_parts, model_dtype, synchronize
 
 
 class Proc(TrOCRProcessor):
@@ -130,11 +130,15 @@ class Engine:
     def encode(self, ims: list[Image.Image]) -> torch.Tensor:
         synchronize()
         t0 = time.time()
-        outs = []
-        for i in range(0, len(ims), self.enc_batch):
-            px = self.pixel(ims[i:i + self.enc_batch])
+
+        def run(part):
             with torch.autocast(DEVICE, dtype=torch.bfloat16, enabled=self.dtype == torch.bfloat16):
-                outs.append(self.model.encoder(pixel_values=px).last_hidden_state)
+                return self.model.encoder(pixel_values=self.pixel(part)).last_hidden_state
+
+        def smaller(half):
+            self.enc_batch = min(self.enc_batch, len(half))
+        parts = [ims[i:i + self.enc_batch] for i in range(0, len(ims), self.enc_batch)]
+        outs = [r for _, r in in_parts(parts, run, smaller)]
         synchronize()
         self.t_enc += time.time() - t0
         self.n_enc += len(ims)
@@ -150,16 +154,20 @@ class Engine:
         res = [0.0] * len(items)
         order = sorted(range(len(items)), key=lambda i: len(items[i][1]))
         batches, cur = [], []
+
+        def cost(idx):  # tokens of a batch, roughly: its last prefix is the longest one
+            return len(idx) * (len(items[idx[-1]][1]) // 2 + 4)
         for i in order:  # token budget per batch (long prefixes -> smaller batch)
             cur.append(i)
-            if len(cur) >= self.dec_batch or len(cur) * (len(items[i][1]) // 2 + 4) > self.tok_budget:
+            if len(cur) >= self.dec_batch or cost(cur) > self.tok_budget:
                 batches.append(cur)
                 cur = []
         if cur:
             batches.append(cur)
         start_id = self.model.config.decoder_start_token_id
         pad_id = self.model.config.pad_token_id
-        for idx in batches:
+
+        def run(idx):
             texts = [items[i][1] for i in idx]
             enc_t = self.tok(texts, padding=True, truncation=True, max_length=96, return_tensors="pt", return_offsets_mapping=True)
             offs = enc_t.pop("offset_mapping")
@@ -182,7 +190,11 @@ class Engine:
             tg = labels.to(DEVICE)[selc]
             ll = lg.gather(-1, tg.unsqueeze(-1)).squeeze(-1) - torch.logsumexp(lg, -1)
             rowid = torch.arange(labels.shape[0], device=DEVICE).unsqueeze(1).expand_as(labels)[selc]
-            sums = torch.zeros(labels.shape[0], device=DEVICE).index_add_(0, rowid, ll).cpu().tolist()
+            return torch.zeros(labels.shape[0], device=DEVICE).index_add_(0, rowid, ll).cpu().tolist()
+
+        def smaller(half):
+            self.tok_budget = min(self.tok_budget, cost(half))
+        for idx, sums in in_parts(batches, run, smaller):
             for r, i in enumerate(idx):
                 res[i] = sums[r]
         synchronize()

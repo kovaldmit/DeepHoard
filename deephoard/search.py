@@ -70,7 +70,7 @@ from . import power as SP
 from . import v3core as V
 from .crnn_model import CRNN
 from .ctc import viterbi_lines
-from .device import DEVICE, empty_cache, synchronize
+from .device import DEVICE, empty_cache, out_of_memory, synchronize
 from .textnorm import frame_of, nrm
 
 PKG = Path(__file__).resolve().parent
@@ -209,13 +209,6 @@ def prepare(pages_dir: Path, panels: list[tuple[str, list]]):
 
 
 # ---------------------------------------------------------------- the pipeline
-
-def out_of_memory(e: Exception) -> bool:
-    """torch.OutOfMemoryError on CUDA, a RuntimeError "... out of memory" on MPS; Intel's driver has words of its own
-    (UR_RESULT_ERROR_OUT_OF_DEVICE_MEMORY)."""
-    t = str(e).lower()
-    return "out of memory" in t or "out_of_device_memory" in t
-
 
 class FastSearch:
     def __init__(self, max_frac: float = 0.45, crnn_batch: int = 32, kw_chunk: int = 1536,
