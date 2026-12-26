@@ -1822,21 +1822,17 @@ def set_mark(jid: str, q: str, image: str, status: str | None = None, note: str 
     global _YES
     if not jid or not q or not image:
         raise ValueError("Недостатньо даних для збереження статусу.")
-    if jid not in JOBS.jobs:
+    if jid not in JOBS.jobs and not OV.outside_batch(OUT, jid):
         raise ValueError("Такої книги немає.")
     with LOCK:
         marks = load_marks()
         k = mark_key(jid, q, image)
-        cur = dict(marks.get(k) or {})
         if status is not None:
-            st = str(status).strip()
-            if st not in ("", "yes", "no"):
+            status = str(status).strip()
+            if status not in ("", "yes", "no", "doubt"):
                 raise ValueError("Невідомий статус.")
-            cur["status"] = st
-        if note is not None:
-            cur["note"] = str(note).strip()[:300]
-        res = {"status": cur.get("status", ""), "note": cur.get("note", "")}
-        if res["status"] or res["note"]:
+        res = OV.checked(marks.get(k) or {}, status, None if note is None else str(note).strip()[:300], time.time())
+        if res.get("log"):                            # a mark taken off keeps its history
             marks[k] = res
         else:
             marks.pop(k, None)
@@ -2433,14 +2429,14 @@ class Jobs:
             mk = get_mark(jid, q, key)
             out.append({"rank": k + 1, "score": sc, "frame": frame, "image": image, "key": key, "origin": org,
                         "text": text, "mark": list(mark), "form": form, "split": split, "trap": trap,
-                        "mark_st": mk.get("status", ""), "note": mk.get("note", ""), "crop": crop})
+                        "mark_st": mk.get("status", ""), "note": mk.get("note", ""), "log": mk.get("log", []), "crop": crop})
         return out
 
     def image(self, jid: str, kind: str, name: str) -> Path | None:
         j = self.jobs.get(jid)
-        if not j:
+        d = self.dir(j) if j else OV.outside_batch(OUT, jid)
+        if not d:
             return None
-        d = self.dir(j)
         if kind == "crop":                                  # "<surname>_crops/007.jpg"
             parts = name.split("/")
             if len(parts) != 2 or not re.fullmatch(r"[^\\/:]+_crops", parts[0]) or parts[0].startswith("."):
@@ -2448,7 +2444,9 @@ class Jobs:
             base = d / parts[0]
             name = parts[1]
         elif kind == "panel":
-            base = Path(j["pages"]) if j.get("cut") else d / "panels" / KEY
+            base = outside_panels(jid) if not j else Path(j["pages"]) if j.get("cut") else d / "panels" / KEY
+            if not base:
+                return None
         else:
             return None
         p = (base / name).resolve()
@@ -2456,9 +2454,9 @@ class Jobs:
 
     def panel_nav(self, jid: str, name: str) -> dict:
         j = self.jobs.get(jid)
-        if not j:
+        base = outside_panels(jid) if not j else Path(j["pages"]) if j.get("cut") else self.dir(j) / "panels" / KEY
+        if not base:
             raise ValueError("Такої книги немає.")
-        base = Path(j["pages"]) if j.get("cut") else self.dir(j) / "panels" / KEY
         files = sorted(images_in(base), key=lambda s: [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", s)])
         if not files:
             return {"index": -1, "total": 0, "current": name, "prev": "", "next": ""}
@@ -2469,6 +2467,13 @@ class Jobs:
         return {"index": idx, "total": len(files), "current": name,
                 "prev": files[idx - 1] if idx > 0 else "",
                 "next": files[idx + 1] if 0 <= idx < len(files) - 1 else ""}
+
+
+def outside_panels(xid: str) -> Path | None:
+    """The page images of a batch of an outside queue: a batch is searched as one film, so there is one folder."""
+    d = OV.outside_batch(OUT, xid)
+    dirs = sorted(p for p in (d / "panels").iterdir() if p.is_dir()) if d and (d / "panels").is_dir() else []
+    return dirs[0] if len(dirs) == 1 else None
 
 
 JOBS: Jobs
@@ -3030,6 +3035,8 @@ def overview_items() -> list[dict]:
 def overview_pick(items: list[dict], q: dict) -> list[dict]:
     """The books the filter of the tab leaves: ?place= (empty = no parish, absent = all) &from= &to= &undated=0."""
     y = [int(q[k]) if str(q.get(k) or "").isdigit() else 0 for k in ("from", "to")]
+    if q.get("book"):
+        return [x for x in items if x["key"] == q["book"]]
     return OV.chosen(items, q.get("place"), y[0], y[1], q.get("undated") != "0")
 
 
@@ -3071,7 +3078,29 @@ def overview_finds(flt: dict) -> dict:
             continue                                  # not searched yet, or being written
     sure = {"": float(weights_of(False)["threshold_2pct"]), "pl": float(weights_of(True)["threshold_2pct"])}
     keys = {x["key"] for x in overview_pick(overview_items(), flt)}
-    return OV.surnames([r for r in rows + OV.outside_finds(OUT, sure) if r["book"] in keys], names)
+    return OV.surnames([r for r in rows + OV.outside_finds(OUT, sure, get_mark) if r["book"] in keys], names)
+
+
+def review(flt: dict) -> dict:
+    """The finds to check over all books the filter of the overview leaves (?book= only one): the counts per surname,
+    or with ?q= the lines of that surname, best first."""
+    thr = {k: tuple(float(weights_of(bool(k))[t]) for t in ("threshold_2pct", "threshold_5pct")) for k in ("", "pl")}
+    if "q" not in flt:
+        name = next((x["name"] for x in overview_pick(overview_items(), flt)), "") if flt.get("book") else ""
+        return {"id": "", "name": name, "thr2": thr[""][0], "thr5": thr[""][1],
+                "queries": [{"q": r["q"], "n2": r["sure"], "n5": r["sure"] + r["maybe"]} for r in overview_finds(flt)["rows"]
+                            if r["sure"] + r["maybe"] + r["no"]]}
+    q, keys = flt["q"], {x["key"] for x in overview_pick(overview_items(), flt)}
+    with LOCK:
+        jobs = [j for j in JOBS.jobs.values() if j["id"] in keys]
+    rows = OV.outside_rows(OUT, q, keys, thr, get_mark)
+    for j in jobs:
+        own = next((x for x in j["queries"] if x.lower() == q.lower()), None)
+        if own:
+            t = thr["pl" if j.get("lang") else ""]
+            rows += [{**r, "job": j["id"], "book": j["name"], "thr2": t[0], "thr5": t[1]} for r in JOBS.rows(j["id"], own, 400)]
+    rows.sort(key=lambda r: -r["score"])
+    return {"rows": rows[:1000]}
 
 
 def cell(v) -> str:
@@ -3811,6 +3840,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.js({"rows": finds_all(q["q"])} if "q" in q else finds_all())
             if u.path == "/api/overview":
                 return self.js(overview_finds(q) if "finds" in q else overview_state(q))
+            if u.path == "/api/review":
+                return self.js(review(q))
             if u.path == "/api/panels":
                 return self.js(JOBS.panel_nav(q.get("job", ""), q.get("image", "")))
             if u.path == "/api/results":

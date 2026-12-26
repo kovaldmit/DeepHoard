@@ -1,6 +1,7 @@
 """python -m unittest discover -s tests"""
 import csv
 import datetime
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -75,6 +76,42 @@ class Shelves(unittest.TestCase):
         self.assertEqual([(x["place"], "".join(b["name"] for b in x["books"])) for x in s],
                          [("Желудок", "fad"), ("Желудок, Василишки", "b"), ("", "ce")])
         self.assertEqual(OV.places(self.BOOKS), [["Василишки", 1], ["Желудок", 4], ["", 2]])
+
+
+class Checks(unittest.TestCase):
+    def test_history(self):
+        a = OV.checked({}, "doubt", None, 10)
+        b = OV.checked(a, "doubt", None, 20)                           # nothing changed: nothing is written down
+        c = OV.checked(OV.checked(b, None, "see 1865", 30), "", None, 40)
+        self.assertEqual(a, b)
+        self.assertEqual((c["status"], c["note"]), ("", "see 1865"))
+        self.assertEqual([(x["t"], x["status"], x["note"]) for x in c["log"]],
+                         [(10, "doubt", ""), (30, "doubt", "see 1865"), (40, "", "see 1865")])
+        self.assertEqual(OV.checked({}, "", None, 5), {"status": "", "note": ""})
+
+    def test_mark_older_than_the_history(self):
+        d = OV.checked({"status": "yes", "note": ""}, "no", None, 7)
+        self.assertEqual([(x["t"], x["status"]) for x in d["log"]], [(0, "yes"), (7, "no")])
+
+    def test_cards_of_an_outside_batch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / "q" / "run"
+            res = run / "b1" / "a2" / "out"
+            find = {"batch": "b1", "surname": "Корко", "score": "2", "frame": "7", "half": "1_R.jpg", "bbox": "1 2 3 4", "span": "",
+                    "text": "Корко Иван", "noise": "", "url": "https://x/1", "report": "/elsewhere/q/run/b1/a2/out/Корка.html"}
+            write(run / "plan.csv", [{"batch": "b1", "model": "ru"}])
+            write(run / "finds.csv", [find, {**find, "bbox": "5 6 7 8", "noise": "place"}, {**find, "report": "/run/b1/../../x.html"}])
+            (res / "Корка_crops").mkdir(parents=True)
+            (res / "Корка_crops" / "001.jpg").write_bytes(b"x")
+            lines = [{"image": "1_L.jpg", "bbox": [1, 2, 3, 4]}, {"image": "1_R.jpg", "bbox": [1, 2, 3, 4], "mark": [0, 5]}]
+            (res / "Корка.jsonl").write_text("\n".join(map(json.dumps, lines)), encoding="utf-8")
+            xid = OV.outside_id("run/b1")
+            mark = lambda j, q, k: {"status": "yes"} if (j, q, k) == (xid, "Корко", "1_R.jpg#1 2 3 4") else {}
+            rows = OV.outside_rows(Path(tmp), "корко".title(), {"run/b1"}, {"": (1.5, 0.5)}, mark)
+            self.assertEqual([(r["crop"], r["mark"], r["mark_st"], r["job"]) for r in rows], [("Корка_crops/001.jpg", [0, 5], "yes", xid)])
+            self.assertEqual(OV.outside_batch(Path(tmp), xid), res)
+            self.assertIsNone(OV.outside_batch(Path(tmp), "x0"))
+            self.assertEqual(OV.outside_rows(Path(tmp), "Корко", set(), {"": (1.5, 0.5)}, mark), [])
 
 
 class Surnames(unittest.TestCase):

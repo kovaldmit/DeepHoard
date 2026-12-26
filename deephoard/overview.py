@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import csv
 import datetime
+import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -178,8 +180,94 @@ def place(bbox: list, span: list | None) -> dict:
     return {"x": list(span or (bbox[0], bbox[2])), "y": [bbox[1], bbox[3]]}
 
 
-def outside_finds(out: Path, sure: dict[str, float]) -> list[dict]:
-    """The finds of outside queues, as rows for surnames(). `sure`: the threshold of a sure find per kind of book."""
+def outside_id(key: str) -> str:
+    """The id of a batch of an outside queue in marks and addresses: the program's own ids are never like it."""
+    return "x" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
+
+
+def outside_key(r: dict) -> str:
+    """One find of a batch for its mark: the side of the page and the place on it, the same after a new reading."""
+    return f"{r['half']}#{r['bbox']}"
+
+
+def outside_base(f: Path, r: dict) -> Path:
+    """The folder with the results of a find's batch. The queue may write paths of another machine or container: only
+    the part inside the folder of its run is taken."""
+    parts = Path(r["report"]).parts
+    at = [i for i, p in enumerate(parts) if p == r["batch"] and i and parts[i - 1] == f.parent.name]
+    if not at or ".." in parts:
+        raise ValueError(r["report"])
+    return f.parent.joinpath(*parts[at[-1]:-1])
+
+
+_BATCHES: dict[str, tuple] = {}          # id of a batch -> (its finds.csv, the time of the file, results folder)
+
+
+def outside_batch(out: Path, xid: str) -> Path | None:
+    """The results folder of a batch by its id; asked for every picture, so it is kept until the queue writes again."""
+    hit = _BATCHES.get(xid)
+    try:
+        if hit and hit[0].stat().st_mtime_ns == hit[1] and hit[0].is_relative_to(out):
+            return hit[2]
+    except OSError:
+        pass
+    for f in out.glob("*/*/finds.csv"):
+        for r in table(f):
+            if outside_id(f"{f.parent.name}/{r.get('batch')}") == xid:
+                try:
+                    _BATCHES[xid] = (f, f.stat().st_mtime_ns, outside_base(f, r))
+                except (KeyError, TypeError, ValueError, OSError):
+                    return None
+                return _BATCHES[xid][2]
+    return None
+
+
+def outside_rows(out: Path, q: str, keys: set[str], thr: dict[str, tuple[float, float]], mark) -> list[dict]:
+    """The finds of one surname in outside batches, as cards for the page. `keys`: the batches wanted; `thr`: thresholds
+    (sure, maybe) per kind of book; `mark(id, q, key)`: what the person said about a find."""
+    res, files = [], {}
+    for f in sorted(out.glob("*/*/finds.csv")):
+        plan = {p.get("batch"): p for p in table(f.with_name("plan.csv"))}
+        for r in table(f):
+            book = f"{f.parent.name}/{r.get('batch')}"
+            if book not in keys or r.get("noise") or (r.get("surname") or "").lower() != q.lower():
+                continue
+            try:
+                base, name, score = outside_base(f, r), Path(r["report"]).stem, float(r["score"])
+                sure, maybe = thr["" if plan[r["batch"]]["model"] == "ru" else plan[r["batch"]]["model"]]
+                if (base, name) not in files:         # the lines of the surname: the number of a line is its picture's
+                    with (base / f"{name}.jsonl").open(encoding="utf-8") as fh:
+                        files[base, name] = [json.loads(line) for line in fh]
+            except (KeyError, TypeError, ValueError, OSError):
+                continue
+            k, line = next(((k, x) for k, x in enumerate(files[base, name])
+                            if x["image"] == r["half"] and " ".join(map(str, x["bbox"])) == r["bbox"]), (0, {}))
+            crop, m = f"{name}_crops/{k:03d}.jpg", mark(outside_id(book), q, outside_key(r))
+            res.append({"score": score, "frame": r["frame"], "image": r["half"], "key": outside_key(r), "text": r["text"],
+                        "url": r["url"] if (r.get("url") or "").startswith("https://") else "", "origin": False,
+                        "mark": list(line.get("mark") or (0, 0)), "split": line.get("top") == "split", "trap": False,
+                        "crop": crop if line and (base / crop).is_file() else "", "job": outside_id(book), "book": f"{f.parent.name} / {r['batch']}",
+                        "thr2": sure, "thr5": min(maybe, score), "mark_st": m.get("status", ""), "note": m.get("note", ""), "log": m.get("log", [])})
+    return res
+
+
+LOG_KEPT = 50                            # changes kept per find
+
+
+def checked(old: dict, status: str | None, note: str | None, now: float) -> dict:
+    """The mark of a find after a change, with the history of its changes. A mark made before there was a history
+    begins it, without a time."""
+    new = {"status": old.get("status", "") if status is None else status, "note": old.get("note", "") if note is None else note}
+    was = {k: old.get(k, "") for k in new}
+    log = list(old.get("log") or ([{"t": 0, **was}] if any(was.values()) else []))
+    if new != was:
+        log.append({"t": int(now), **new})
+    return {**new, "log": log[-LOG_KEPT:]} if log else new
+
+
+def outside_finds(out: Path, sure: dict[str, float], mark=lambda *a: {}) -> list[dict]:
+    """The finds of outside queues, as rows for surnames(). `sure`: the threshold of a sure find per kind of book;
+    `mark` as in outside_rows()."""
     res = []
     for f in sorted(out.glob("*/*/finds.csv")):
         plan = {p.get("batch"): p for p in table(f.with_name("plan.csv"))}
@@ -191,7 +279,9 @@ def outside_finds(out: Path, sure: dict[str, float]) -> list[dict]:
                 box = [int(v) for v in r["bbox"].split()]
                 span = [int(v) for v in (r.get("span") or "").split()]
                 score = float(r["score"])
-                row = {"q": r["surname"], "book": f"{f.parent.name}/{r['batch']}", "page": r["half"], "score": score, "mark": "",
+                book = f"{f.parent.name}/{r['batch']}"
+                row = {"q": r["surname"], "book": book, "page": r["half"], "score": score,
+                       "mark": mark(outside_id(book), r["surname"], outside_key(r)).get("status", ""),
                        "sure": score >= sure["" if p["model"] == "ru" else p["model"]], **place(box, span or None)}
             except (KeyError, TypeError, ValueError, IndexError, AttributeError):
                 continue
@@ -204,7 +294,7 @@ def blank(q: str) -> dict:
 
 
 def surnames(rows: list[dict], names: list[str]) -> dict:
-    """The finds per surname. A row: q, book, page, score, sure, mark ("yes", "no", ""), x, y.
+    """The finds per surname. A row: q, book, page, score, sure, mark ("yes", "no", "doubt", ""), x, y.
     Several surnames of the list often fire at one word (Маркевич at Марцинкевич): the word is counted in `rival` of
     every surname but the best one there, `rivals` says who won. A find the person rejected competes for nothing."""
     out: dict[str, dict] = {}

@@ -255,6 +255,11 @@ ol.todo p{color:var(--ink-2);font-size:15.5px;margin-top:4px}
 .mk-two{display:inline-flex;gap:12px}
 .mk-btn:hover{border-color:var(--ink-3)}
 .mk-btn.yes.on{background:var(--sure-soft);border-color:var(--sure);color:var(--sure)}
+.mk-btn.doubt.on{background:var(--mark);border-color:var(--cand);color:var(--mark-ink)}
+.find.mk-doubt{border-left:5px solid var(--cand)}
+.mk-log{margin-top:8px;font-size:14px;color:var(--ink-3)}
+.mk-log summary{cursor:pointer}
+.mk-log p{margin:4px 0 0 16px;overflow-wrap:anywhere}
 .mk-btn.no.on{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .note-row{display:flex;align-items:center;gap:8px;margin-top:10px}
 .note-in{flex:1;min-width:0;min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;outline:0}
@@ -279,7 +284,7 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 3p
 .shelf .tick input{width:18px;height:18px}
 .shelf .btn{min-height:44px}
 .shelves summary{cursor:pointer;font-weight:600;font-size:18px;padding:14px 0 4px}
-.shelves .lnk{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}
+.lnk{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}
 .inp.n{flex:none;width:110px;text-align:center}
 .inp.area{padding:14px 18px;border-radius:26px;resize:none;font:inherit;line-height:1.4;max-height:220px;overflow-y:auto;white-space:pre;overflow-x:hidden}
 .line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
@@ -439,7 +444,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     <button class="btn sm ghost" id="fiBack" style="margin-left:-16px" data-t="fi_back"></button>
     <div class="head" style="margin-top:8px"><h1 id="fiTitle"></h1><span class="hint" tabindex="0">?<span class="tip" data-t="fi_note"></span></span></div>
     <div class="tabs" id="fiTabs"></div>
-    <div class="fi-bar"><div class="seg" id="fiFilt"></div><label class="small muted" style="display:inline-flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="fiAll" style="width:18px;height:18px"> <span data-t="fi_all"></span></label></div>
+    <div class="fi-bar"><div class="seg" id="fiFilt" style="flex-wrap:wrap;border-radius:24px"></div><span class="small muted num" id="fiCount"></span><label class="small muted" style="display:inline-flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="fiAll" style="width:18px;height:18px"> <span data-t="fi_all"></span></label></div>
     <div id="fiCards"></div>
   </section>
 
@@ -721,6 +726,15 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     mk_yes: ['Підтвердити', 'Confirm', 'Bevestigen', "Подтвердить"],
     mk_yes_on: ['Підтверджено', 'Confirmed', 'Bevestigd', "Подтверждено"],
     mk_no: ['Хибне', 'False', 'Onjuist', "Ошибка распознавания"],
+    mk_doubt: ['Сумнівно', 'Doubtful', 'Twijfel', "Сомнительно"],
+    mk_none: ['позначку знято', 'mark taken off', 'markering verwijderd', "отметка снята"],
+    mk_before: ['раніше', 'earlier', 'eerder', "ранее"],
+    mk_log: ['Історія перевірки: {0}', 'History of checks: {0}', 'Controlegeschiedenis: {0}', "История проверки: {0}"],
+    mk_count: ['Перевірено: {0} з {1}', 'Checked: {0} of {1}', 'Gecontroleerd: {0} van {1}', "Проверено: {0} из {1}"],
+    fi_f_no: ['Хибні', 'False', 'Onjuist', "Ошибочные"],
+    fi_f_doubt: ['Сумнівні', 'Doubtful', 'Twijfel', "Сомнительные"],
+    fi_f_note: ['З нотаткою', 'With a note', 'Met notitie', "С заметкой"],
+    fi_f_none: ['За цим фільтром знахідок немає.', 'No finds match this filter.', 'Geen vondsten voor dit filter.', "По этому фильтру находок нет."],
     mk_note_ph: ['Нотатка до знахідки…', 'Note about this find…', 'Notitie bij deze vondst…', "Заметка о находке…"],
     fi_f_all: ['Усі', 'All', 'Alle', "Все"],
     fi_f_act: ['Без хибних', 'Hide false', 'Zonder onjuiste', "Скрыть ошибочные"],
@@ -1190,7 +1204,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     return S.intro ? '' : h;
   }
   function updateNav() {
-    var tab = VIEW === 'over' || VIEW === 'agent' || VIEW === 'set' || VIEW === 'thanks' ? VIEW : 'home';
+    var tab = VIEW === 'over' || VIEW === 'agent' || VIEW === 'set' || VIEW === 'thanks' ? VIEW : VIEW === 'finds' && RES && RES.from ? 'over' : 'home';
     var actS = S && S.active_search ? S.active_search : '';
     if (tab === 'home' && actS === 'latin') tab = 'latin';
     [].forEach.call($('nav').children, function (b) {
@@ -1203,7 +1217,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     var box = $('navSearches');
     box.hidden = !list.length;
     if (!list.length) { cache.navSearches = ''; box.innerHTML = ''; return; }
-    var tabHome = VIEW !== 'over' && VIEW !== 'agent' && VIEW !== 'set' && VIEW !== 'thanks';
+    var tabHome = VIEW !== 'over' && VIEW !== 'agent' && VIEW !== 'set' && VIEW !== 'thanks' && !(VIEW === 'finds' && RES && RES.from);
     var actS = S && S.active_search ? S.active_search : '';
     put('navSearches', list.map(function (s) {
       var nm = s.name || T('ss_empty');
@@ -1303,14 +1317,16 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   $('ovFrom').oninput = overYear('from'); $('ovTo').oninput = overYear('to');
   $('ovUndated').onchange = function (e) { setOver('undated', e.target.checked); };
   $('ovReset').onclick = function () { OVF = { place: null, from: '', to: '', undated: false }; $('ovFrom').value = $('ovTo').value = ''; setOver('undated', true); };
-  $('ovShelf').onclick = function (e) { var b = e.target.closest('[data-book]'); if (b) openBook(b.dataset.book); };
+  $('ovShelf').onclick = function (e) { var b = e.target.closest('[data-book]'); if (b) return openBook(b.dataset.book);
+    b = e.target.closest('[data-batch]'); if (b) openFinds('', null, '/api/review?book=' + encodeURIComponent(b.dataset.batch)); };
+  $('ovNames').onclick = function (e) { var b = e.target.closest('[data-review]'); if (b) openFinds('', b.dataset.review, '/api/review?' + overQuery()); };
   $('ovShelf').addEventListener('toggle', function (e) { if (e.target.dataset.pl !== undefined) OVSHUT[e.target.dataset.pl] = !e.target.open; }, true);
   function shelfHtml(d) {
     return '<div class="shelves">' + d.shelves.map(function (s) {
       return '<details data-pl="' + esc(s.place) + '"' + (OVSHUT[s.place] ? '' : ' open') + '><summary>' + (s.place ? esc(s.place) : T('ov_nopl')) + ' <span class="muted num small">' + nf.format(s.books.length) + '</span></summary>' +
         '<div style="overflow-x:auto"><table class="best"><thead><tr><th>' + T('ov_year') + '</th><th>' + T('ov_book') + '</th><th>' + T('ov_scans') + '</th></tr></thead><tbody>' + s.books.map(function (b) {
           return '<tr><td class="num" style="white-space:nowrap">' + (b.year ? esc(b.year) : '<span class="muted" style="font-weight:400">' + T('ov_noyear') + '</span>') + '</td><td>' +
-            (b.id ? '<button class="lnk" data-book="' + esc(b.id) + '">' + esc(b.name) + '</button>' : esc(b.name)) + '</td><td class="num">' + nf.format(b.read) + ' / ' + nf.format(b.total) + '</td></tr>';
+            (b.id ? '<button class="lnk" data-book="' + esc(b.id) + '">' + esc(b.name) + '</button>' : b.status === 'done' ? '<button class="lnk" data-batch="' + esc(b.key) + '">' + esc(b.name) + '</button>' : esc(b.name)) + '</td><td class="num">' + nf.format(b.read) + ' / ' + nf.format(b.total) + '</td></tr>';
         }).join('') + '</tbody></table></div></details>';
     }).join('') + '</div>';
   }
@@ -1333,7 +1349,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     var td = function (v) { return '<td class="num">' + (v ? nf.format(v) : '<span class="muted">0</span>') + '</td>'; };
     return (some.length ? '<table class="best"><thead><tr>' + ['q', 'sure', 'maybe', 'rival', 'yes', 'no', 'bk'].map(function (k) { return '<th>' + T('ov_' + k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       some.map(function (r) {
-        return '<tr><td>' + esc(r.q) + '</td>' + td(r.sure) + td(r.maybe) + (r.rival ? '<td class="num">' + nf.format(r.rival) + ' <span class="muted small">' + esc(r.rivals.join(', ')) + '</span></td>' : td(0)) + td(r.yes) + td(r.no) + td(r.books) + '</tr>';
+        return '<tr><td><button class="lnk" data-review="' + esc(r.q) + '">' + esc(r.q) + '</button></td>' + td(r.sure) + td(r.maybe) + (r.rival ? '<td class="num">' + nf.format(r.rival) + ' <span class="muted small">' + esc(r.rivals.join(', ')) + '</span></td>' : td(0)) + td(r.yes) + td(r.no) + td(r.books) + '</tr>';
       }).join('') + '</tbody></table><p class="muted small" style="margin-top:10px">' + T('ov_sum', nf.format(d.words)) + '</p>' : '') +
       (none.length ? '<p class="muted small" style="margin-top:6px">' + T('ov_zero', esc(none.map(function (r) { return r.q; }).join(', '))) + '</p>' : '');
   }
@@ -1865,10 +1881,10 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   };
 
   // ------------------------------------------------------------ finds
-  function openFinds(id, q) {
-    api(id ? '/api/results?job=' + id : '/api/finds').then(function (d) {
-      RES = { sum: d, q: null, rows: [] };
-      $('fiTitle').textContent = id ? d.name : T('fi_all_h'); $('fiAll').checked = false;
+  function openFinds(id, q, from) {        // from: the address of the finds to check over many books, opened from the overview
+    api(from || (id ? '/api/results?job=' + id : '/api/finds')).then(function (d) {
+      RES = { sum: d, q: null, rows: [], from: from };
+      $('fiTitle').textContent = d.name || T('fi_all_h'); $('fiAll').checked = false;
       show('finds');
       var first = d.queries.slice().sort(function (a, b) { return b.n2 - a.n2 || b.n5 - a.n5; })[0];
       showQuery(q || (first ? first.q : null));
@@ -1876,14 +1892,14 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   }
   function showQuery(q) {
     RES.q = q;
-    if (!RES.sum.id) $('fiTitle').textContent = T('fi_all_h');
+    if (!RES.sum.id) $('fiTitle').textContent = RES.sum.name || T('fi_all_h');
     $('fiTabs').innerHTML = RES.sum.queries.map(function (x) {
       return '<button data-q="' + esc(x.q) + '" class="' + (x.q === q ? 'on' : '') + '">' + esc(x.q) + '<small class="num">' + x.n2 + '</small></button>';
     }).join('');
     var my = ++FI_REQ;                                // a reply to an older click must not replace this list
     RES.rows = []; RES.err = ''; RES.loading = !!q;
     cards();
-    if (q) api((RES.sum.id ? '/api/results?job=' + RES.sum.id + '&q=' : '/api/finds?q=') + encodeURIComponent(q)).then(function (d) {
+    if (q) api((RES.from ? RES.from + '&q=' : RES.sum.id ? '/api/results?job=' + RES.sum.id + '&q=' : '/api/finds?q=') + encodeURIComponent(q)).then(function (d) {
       if (my !== FI_REQ) return;
       RES.rows = d.rows; RES.loading = false; cards();
     }).catch(function (e) {
@@ -1894,7 +1910,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   var FI_REQ = 0;
   var FI_FILT = 'all';
   function fiFiltHtml() {
-    var opts = [['all', 'fi_f_all'], ['act', 'fi_f_act'], ['yes', 'fi_f_yes'], ['new', 'fi_f_new']];
+    var opts = [['all', 'fi_f_all'], ['new', 'fi_f_new'], ['yes', 'fi_f_yes'], ['doubt', 'fi_f_doubt'], ['no', 'fi_f_no'], ['act', 'fi_f_act'], ['note', 'fi_f_note']];
     return opts.map(function (o) {
       return '<button data-ff="' + o[0] + '" class="' + (FI_FILT === o[0] ? 'on' : '') + '">' + T(o[1]) + '</button>';
     }).join('');
@@ -1906,34 +1922,57 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   }
   function cards() {
     var s = RES.sum, all = $('fiAll').checked;
-    $('fiFilt').innerHTML = fiFiltHtml();
+    $('fiFilt').innerHTML = fiFiltHtml(); $('fiCount').textContent = '';
     if (RES.loading) { $('fiCards').innerHTML = '<div class="empty fi-load" role="status"><span class="spn"></span>' + T('fi_loading') + '</div>'; return; }
     if (RES.err) { $('fiCards').innerHTML = '<div class="empty"><h2>' + T('fi_err') + '</h2><p class="lead">' + esc(RES.err) + '</p></div>'; return; }
-    var rows = RES.rows.filter(function (r) {
+    var seen = RES.rows.filter(function (r) { return all || r.score >= thr(r, 'thr5') || r.mark_st; });
+    if (seen.length) $('fiCount').textContent = T('mk_count', nf.format(seen.filter(function (r) { return r.mark_st; }).length), nf.format(seen.length));
+    var rows = seen.filter(function (r) {
       var st = r.mark_st || '';
-      if (!(all || r.score >= s.thr5 || st === 'yes')) return false;
       if (FI_FILT === 'act') return st !== 'no';
-      if (FI_FILT === 'yes') return st === 'yes';
+      if (FI_FILT === 'yes' || FI_FILT === 'no' || FI_FILT === 'doubt') return st === FI_FILT;
+      if (FI_FILT === 'note') return !!r.note;
       if (FI_FILT === 'new') return !st;
       return true;
     });
     $('fiCards').innerHTML = rows.map(function (r) {
       var st = r.mark_st || '', imgKey = r.key || r.image || r.frame;
-      var t = r.text, m = r.mark, k = (st === 'yes' || r.score >= s.thr2) ? 'sure' : r.score >= s.thr5 ? 'cand' : 'low', job = r.job || s.id;
+      var t = r.text, m = r.mark, k = (st === 'yes' || r.score >= thr(r, 'thr2')) ? 'sure' : r.score >= thr(r, 'thr5') ? 'cand' : 'low', job = r.job || s.id;
       return '<div class="find ' + k + (st ? ' mk-' + st : '') + '" data-job="' + job + '" data-key="' + esc(imgKey) + '"><div class="h"><span class="lvl ' + k + '">' + T('lv_' + k) + '</span><span class="muted small">' + esc(r.book ? T('fi_book', r.book, r.frame) : T('fi_page', r.frame)) + (r.split ? T('fi_split') : '') + (r.trap ? T('fi_trap') : '') + '</span><span class="sp"></span>' +
         '<span class="mk-two"><button class="mk-btn yes' + (st === 'yes' ? ' on' : '') + '" data-mk="yes">✓ ' + T(st === 'yes' ? 'mk_yes_on' : 'mk_yes') + '</button>' +
+        '<button class="mk-btn doubt' + (st === 'doubt' ? ' on' : '') + '" data-mk="doubt">? ' + T('mk_doubt') + '</button>' +
         '<button class="mk-btn no' + (st === 'no' ? ' on' : '') + '" data-mk="no">✕ ' + T('mk_no') + '</button></span>' +
+        (r.url ? '<a class="btn sm ghost" target="_blank" rel="noopener noreferrer" href="' + esc(r.url) + '">' + T('fi_org') + '</a>' : '') +
         (r.origin ? '<button class="btn sm ghost" data-org="' + esc(r.frame) + '" data-job="' + job + '">' + T('fi_org') + '</button>' : '') +
         '<button class="btn sm" data-job="' + job + '" data-img="' + esc(r.image) + '" data-frame="' + esc(r.frame) + '">' + T('fi_open') + '</button></div>' +
         (r.crop ? '<img loading="lazy" alt="" src="/img/' + job + '/crop/' + r.crop.split('/').map(encodeURIComponent).join('/') + '">' : '') +
         '<div class="tx">' + esc(t.slice(0, m[0])) + '<mark>' + esc(t.slice(m[0], m[1])) + '</mark>' + esc(t.slice(m[1])) + '</div>' +
-        '<div class="note-row"><input class="note-in" data-note="1" maxlength="300" placeholder="' + esc(T('mk_note_ph')) + '" value="' + esc(r.note || '') + '"></div></div>';
-    }).join('') || '<div class="empty"><h2>' + T('fi_none_h') + '</h2><p class="lead">' + T('fi_none') + (RES.rows.length ? T('fi_weak') : '') + '</p></div>';
+        '<div class="note-row"><input class="note-in" data-note="1" maxlength="300" placeholder="' + esc(T('mk_note_ph')) + '" value="' + esc(r.note || '') + '"></div><div class="mk-hist">' + logHtml(r) + '</div></div>';
+    }).join('') || (seen.length ? '<div class="empty"><p class="lead">' + T('fi_f_none') + '</p></div>' : '') || '<div class="empty"><h2>' + T('fi_none_h') + '</h2><p class="lead">' + T('fi_none') + (RES.rows.length ? T('fi_weak') : '') + '</p></div>';
+  }
+  function thr(r, k) { return r[k] === undefined ? RES.sum[k] : r[k]; }      // books of several languages in one list have their own
+  function logHtml(r) {
+    var l = r.log || []; if (!l.length) return '';
+    var name = { yes: 'mk_yes_on', no: 'mk_no', doubt: 'mk_doubt', '': 'mk_none' };
+    return '<details class="mk-log"><summary>' + T('mk_log', nf.format(l.length)) + '</summary>' + l.map(function (x, i) {
+      var was = l[i - 1] || { status: '', note: '' }, what = [];
+      if (x.status !== was.status) what.push(T(name[x.status] || 'mk_none'));
+      if (x.note !== was.note) what.push('«' + esc(x.note) + '»');
+      return '<p><span class="num">' + (x.t ? esc(when(x.t)) : T('mk_before')) + '</span> ' + what.join(', ') + '</p>';
+    }).join('') + '</details>';
+  }
+  function sendMark(job, key, row, d) {
+    d.job = job; d.q = RES.q; d.image = key;
+    return api('/api/mark', d).then(function (r) {
+      row.log = r.log || [];
+      var c = [].filter.call($('fiCards').children, function (x) { return x.dataset.job === job && x.dataset.key === key; })[0];
+      if (c) c.querySelector('.mk-hist').innerHTML = logHtml(row);
+    }).catch(oops);
   }
   $('fiFilt').onclick = function (e) { var b = e.target.closest('[data-ff]'); if (b) { FI_FILT = b.dataset.ff; cards(); } };
   $('fiTabs').onclick = function (e) { var b = e.target.closest('button'); if (b) showQuery(b.dataset.q); };
   $('fiAll').onchange = cards;
-  $('fiBack').onclick = function () { show('home'); renderHome(); };
+  $('fiBack').onclick = function () { if (RES && RES.from) { show('over'); renderOver(); } else { show('home'); renderHome(); } };
   function findRow(job, key) {
     return RES && RES.rows.filter(function (r) { return (r.job || RES.sum.id) === job && (r.key || r.image || r.frame) === key; })[0];
   }
@@ -1968,7 +2007,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       if (!row) return;
       var prev = row.mark_st || '', next = prev === mk.dataset.mk ? '' : mk.dataset.mk;
       row.mark_st = next;
-      if (row.score < RES.sum.thr2) {
+      if (row.score < thr(row, 'thr2')) {
         var delta = (next === 'yes' ? 1 : 0) - (prev === 'yes' ? 1 : 0);
         if (delta) {
           var qObj = RES.sum.queries.filter(function (x) { return x.q === RES.q; })[0];
@@ -1976,7 +2015,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
         }
       }
       cards();
-      return api('/api/mark', { job: job, q: RES.q, image: key, status: next }).catch(oops);
+      return sendMark(job, key, row, { status: next });
     }
     var o = e.target.closest('[data-org]');
     if (o) return api('/api/origin', { job: o.dataset.job, frame: o.dataset.org }).catch(oops);
@@ -1989,7 +2028,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     var card = inp.closest('.find'), job = card.dataset.job, key = card.dataset.key, row = findRow(job, key);
     if (!row) return;
     row.note = inp.value.trim();
-    api('/api/mark', { job: job, q: RES.q, image: key, note: row.note }).catch(oops);
+    sendMark(job, key, row, { note: row.note });
   });
   $('fiCards').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.matches('[data-note]')) { e.preventDefault(); e.target.blur(); }
