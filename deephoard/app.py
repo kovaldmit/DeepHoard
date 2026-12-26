@@ -3074,7 +3074,7 @@ def overview_pick(items: list[dict], q: dict) -> list[dict]:
 def overview_state(q: dict) -> dict:
     items = overview_items()
     some = overview_pick(items, q)
-    return {**OV.progress(some), "places": OV.places(items), "shelves": OV.shelves(some), "of": len(items)}
+    return {**OV.progress(some), "current": OV.current(items), "places": OV.places(items), "shelves": OV.shelves(some), "of": len(items)}
 
 
 _PLACES: dict[str, tuple] = {}                        # per book: (state of its files and marks, rows of overview_finds)

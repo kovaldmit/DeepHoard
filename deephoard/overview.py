@@ -110,7 +110,7 @@ def outside(out: Path, now: float) -> list[dict]:
             if not st or not model:
                 continue
             total = number(r.get("inputs"), int)
-            x = {"id": "", "key": f"{f.parent.name}/{r['batch']}", "name": f"{f.parent.name} / {r['batch']}",
+            x = {"id": "", "run": f.parent.name, "batch": r["batch"], "key": f"{f.parent.name}/{r['batch']}", "name": f"{f.parent.name} / {r['batch']}",
                  "place": p.get("place") or "", "year": year_label(p.get("year") or ""), "status": st, "lang": "" if model == "ru" else model,
                  "total": total, "read": total if st == "done" else 0, "error": r.get("error") or "" if st == "error" else ""}
             if st == "done":
@@ -127,12 +127,8 @@ def outside(out: Path, now: float) -> list[dict]:
     return res
 
 
-def progress(items: list[dict]) -> dict:
-    """All books as one: pages read, time left, books with errors.
-    An item: id, name, status, lang, total, read (pages; may be a fraction), error; optional: eta (seconds left, measured
-    by the program), elapsed (seconds since the start), timed (seconds, pages) of a finished whole run.
-    The time left covers what runs and waits; stopped books and books with errors are not going to run by themselves.
-    Pages of a kind of book never timed yet are counted in `unknown` and are not in the estimate."""
+def speeds(items: list[dict]) -> dict[str, float]:
+    """Seconds per page of every kind of book, from the finished whole runs."""
     spent: dict[str, list[float]] = {}
     for x in items:
         s, n = x.get("timed") or (0, 0)
@@ -140,7 +136,17 @@ def progress(items: list[dict]) -> dict:
             t = spent.setdefault(x["lang"], [0.0, 0])
             t[0] += s
             t[1] += n
-    speed = {k: s / n for k, (s, n) in spent.items()}
+    return {k: s / n for k, (s, n) in spent.items()}
+
+
+def progress(items: list[dict], known: dict[str, float] | None = None) -> dict:
+    """All books as one: pages read, time left, books with errors.
+    An item: id, name, status, lang, total, read (pages; may be a fraction), error; optional: eta (seconds left, measured
+    by the program), elapsed (seconds since the start), timed (seconds, pages) of a finished whole run.
+    The time left covers what runs and waits; stopped books and books with errors are not going to run by themselves.
+    Pages of a kind of book never timed yet are counted in `unknown` and are not in the estimate.
+    `known`: the speeds to use instead of those of these books, so that a part never takes longer than the whole."""
+    speed = speeds(items) if known is None else known
     books = dict.fromkeys(("all", "done", "running", "queued", "stopped", "error"), 0)
     pages = read = eta = 0.0
     unknown = 0
@@ -164,6 +170,23 @@ def progress(items: list[dict]) -> dict:
     return {"books": books, "pages": int(pages), "read": int(read), "pct": round(100 * read / pages, 1) if pages else 0,
             "eta_s": round(eta), "unknown": unknown,
             "errors": [{"id": x["id"], "name": x["name"], "error": x["error"]} for x in items if x["status"] == "error"]}
+
+
+def current(items: list[dict]) -> list[dict]:
+    """The searches going on now, each with its own progress: a queue run from outside as a whole, with the batch being
+    read; a book of the program by itself. With nothing running, the outside queues that still have batches to read."""
+    runs: dict[str, list[dict]] = {}
+    for x in items:
+        runs.setdefault(f"run {x['run']}" if x.get("run") else x["key"], []).append(x)
+    on = [r for r in runs.values() if any(x["status"] in ("running", "stopping") for x in r)]
+    on = on or [r for r in runs.values() if r[0].get("run") and any(x["status"] == "queued" for x in r)]
+    known, res = speeds(items), []
+    for r in on:
+        now = next((x for x in r if x["status"] in ("running", "stopping")), None)
+        res.append({**progress(r, known), "name": r[0].get("run") or r[0]["name"],
+                    "now": {"name": now["batch"], "read": int(now["read"]), "total": now["total"]} if now and now.get("run") else None,
+                    "active": now is not None})
+    return res
 
 
 def cross(a: list[float], b: list[float]) -> bool:

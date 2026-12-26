@@ -46,6 +46,34 @@ class Progress(unittest.TestCase):
         self.assertEqual(d["eta_s"], 0)
 
 
+class Current(unittest.TestCase):
+    OLD = [item("done", 100, 100, timed=(1000, 100), key="r1/a", run="r1", batch="a")]
+
+    def test_only_the_running_queue_counts(self):
+        d = OV.current(self.OLD + [item("done", 10, 10, timed=(50, 10), key="r2/a", run="r2", batch="a"),
+                                   item("running", 10, 5, eta=25, key="r2/b", run="r2", batch="b"), item("queued", 20, key="r2/c", run="r2", batch="c")])
+        self.assertEqual([(c["name"], c["read"], c["pages"], c["books"]["all"], c["eta_s"]) for c in d], [("r2", 15, 40, 3, 216)])
+        self.assertEqual((d[0]["now"], d[0]["active"]), ({"name": "b", "read": 5, "total": 10}, True))
+
+    def test_no_longer_than_everything_together(self):
+        items = self.OLD + [item("done", 10, 10, timed=(500, 10), key="r2/a", run="r2", batch="a"), item("running", 10, 5, eta=25, key="r2/b", run="r2", batch="b"),
+                            item("queued", 20, key="r2/c", run="r2", batch="c")]
+        self.assertEqual(OV.current(items)[0]["eta_s"], OV.progress(items)["eta_s"])
+
+    def test_new_queue_takes_the_speed_of_earlier_ones(self):
+        d = OV.current(self.OLD + [item("running", 10, 0, elapsed=20, key="r2/a", run="r2", batch="a")])
+        self.assertEqual((d[0]["eta_s"], d[0]["unknown"]), (80, 0))
+
+    def test_queue_that_waits_is_shown_only_when_nothing_runs(self):
+        wait = [item("queued", 10, key="r3/a", run="r3", batch="a")]
+        self.assertEqual([(c["name"], c["active"], c["now"]) for c in OV.current(self.OLD + wait)], [("r3", False, None)])
+        self.assertEqual([c["name"] for c in OV.current(wait + [item("running", key="j1")])], ["n"])
+
+    def test_nothing_to_show(self):
+        self.assertEqual(OV.current([]), [])
+        self.assertEqual(OV.current(self.OLD + [item("queued", key="j1")]), [])
+
+
 def book(name, place="", year=""):
     return item("done", name=name, key=name, place=place, year=year)
 
