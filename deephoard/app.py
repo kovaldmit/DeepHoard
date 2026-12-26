@@ -1065,7 +1065,9 @@ class LatinSetup:
         return all(self.have().values())
 
     def state(self) -> dict:
-        return {"blocked": self.blocked(), "ready": self.ready(), "status": self.status, "error": self.error,
+        offline = os.environ.get("HF_HUB_OFFLINE", "").upper() in {"1", "TRUE", "YES", "ON"}
+        return {"blocked": self.blocked(), "ready": self.ready(), "offline": offline,
+                "status": self.status, "error": self.error,
                 "line": INSTALL.log[-1] if self.status == "running" and INSTALL.log else ""}
 
     def start(self) -> None:

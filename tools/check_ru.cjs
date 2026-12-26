@@ -23,3 +23,13 @@ for (const [n, word] of [[0,'книг'], [1,'книга'], [2,'книги'], [5,
   assert.equal(plural(n,'book'), word);
 }
 console.log(Object.keys(L).length, 'strings,', ERR_EN.length, 'errors, plural forms OK');
+vm.runInNewContext(html.slice(html.indexOf('function errText('), html.indexOf('function api(')), context);
+vm.runInNewContext(html.slice(html.indexOf('function latHtml()'), html.indexOf("$('hLat').onclick")), context);
+context.esc = String;
+context.S = { latin: { status: 'error', error: 'команда завершилася з кодом 1' } };
+assert.match(context.latHtml(), /Команда завершилась с кодом 1/);
+context.S.latin.offline = true;
+assert.match(context.latHtml(), /автономный режим/);
+assert.doesNotMatch(context.latHtml(), /data-lat-go/);
+context.S.latin.ready = true;
+assert.doesNotMatch(context.latHtml(), /автономный режим/);
