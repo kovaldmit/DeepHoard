@@ -243,10 +243,10 @@ def outside_rows(out: Path, q: str, keys: set[str], thr: dict[str, tuple[float, 
             k, line = next(((k, x) for k, x in enumerate(files[base, name])
                             if x["image"] == r["half"] and " ".join(map(str, x["bbox"])) == r["bbox"]), (0, {}))
             crop, m = f"{name}_crops/{k:03d}.jpg", mark(outside_id(book), q, outside_key(r))
-            res.append({"score": score, "frame": r["frame"], "image": r["half"], "key": outside_key(r), "text": r["text"],
+            res.append({"q": r["surname"], "score": score, "frame": r["frame"], "image": r["half"], "key": outside_key(r), "text": r["text"],
                         "url": r["url"] if (r.get("url") or "").startswith("https://") else "", "origin": False,
                         "mark": list(line.get("mark") or (0, 0)), "split": line.get("top") == "split", "trap": False,
-                        "crop": crop if line and (base / crop).is_file() else "", "job": outside_id(book), "book": f"{f.parent.name} / {r['batch']}",
+                        "crop": crop if line and (base / crop).is_file() else "", "job": outside_id(book), "src": book, "book": f"{f.parent.name} / {r['batch']}",
                         "thr2": sure, "thr5": min(maybe, score), "mark_st": m.get("status", ""), "note": m.get("note", ""), "log": m.get("log", [])})
     return res
 
@@ -290,7 +290,7 @@ def outside_finds(out: Path, sure: dict[str, float], mark=lambda *a: {}) -> list
 
 
 def blank(q: str) -> dict:
-    return {"q": q, "sure": 0, "maybe": 0, "yes": 0, "no": 0, "rival": 0, "books": set(), "won": {}}
+    return {"q": q, "sure": 0, "maybe": 0, "yes": 0, "no": 0, "doubt": 0, "rival": 0, "books": set(), "won": {}}
 
 
 def surnames(rows: list[dict], names: list[str]) -> dict:
@@ -307,6 +307,7 @@ def surnames(rows: list[dict], names: list[str]) -> dict:
             s["no"] += 1
             continue
         s["yes"] += r["mark"] == "yes"
+        s["doubt"] += r["mark"] == "doubt"
         s["sure" if r["sure"] or r["mark"] == "yes" else "maybe"] += 1
         s["books"].add(r["book"])
         pages.setdefault((r["book"], r["page"]), []).append(r)

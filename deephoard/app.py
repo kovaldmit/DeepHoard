@@ -27,6 +27,7 @@ import errno
 import hashlib
 import hmac
 import http.client
+import io
 import json
 import math
 import mimetypes
@@ -3090,7 +3091,11 @@ def review(flt: dict) -> dict:
         return {"id": "", "name": name, "thr2": thr[""][0], "thr5": thr[""][1],
                 "queries": [{"q": r["q"], "n2": r["sure"], "n5": r["sure"] + r["maybe"]} for r in overview_finds(flt)["rows"]
                             if r["sure"] + r["maybe"] + r["no"]]}
-    q, keys = flt["q"], {x["key"] for x in overview_pick(overview_items(), flt)}
+    return {"rows": review_rows(flt["q"], {x["key"] for x in overview_pick(overview_items(), flt)}, thr, 400)[:1000]}
+
+
+def review_rows(q: str, keys: set[str], thr: dict[str, tuple], limit: int) -> list[dict]:
+    """The lines of one surname in these books, best first; `limit`: the most lines of one book of the program."""
     with LOCK:
         jobs = [j for j in JOBS.jobs.values() if j["id"] in keys]
     rows = OV.outside_rows(OUT, q, keys, thr, get_mark)
@@ -3098,9 +3103,36 @@ def review(flt: dict) -> dict:
         own = next((x for x in j["queries"] if x.lower() == q.lower()), None)
         if own:
             t = thr["pl" if j.get("lang") else ""]
-            rows += [{**r, "job": j["id"], "book": j["name"], "thr2": t[0], "thr5": t[1]} for r in JOBS.rows(j["id"], own, 400)]
-    rows.sort(key=lambda r: -r["score"])
-    return {"rows": rows[:1000]}
+            rows += [{**r, "q": own, "job": j["id"], "src": j["id"], "book": j["name"], "thr2": t[0], "thr5": t[1]} for r in JOBS.rows(j["id"], own, limit)]
+    return sorted(rows, key=lambda r: -r["score"])
+
+
+CHECKED_HEAD = (["Позначка", "Прізвище", "Парафія", "Рік", "Книга", "Кадр", "Сторінка", "Прочитаний рядок", "Нотатка", "Перевірено", "Оцінка", "Оригінал"],
+                ["Mark", "Surname", "Parish", "Year", "Book", "Frame", "Page", "Line as read", "Note", "Checked", "Score", "Original"],
+                ["Markering", "Achternaam", "Parochie", "Jaar", "Boek", "Beeld", "Pagina", "Gelezen regel", "Notitie", "Gecontroleerd", "Score", "Origineel"],
+                ["Отметка", "Фамилия", "Приход", "Год", "Книга", "Кадр", "Страница", "Прочитанная строка", "Заметка", "Проверено", "Оценка", "Оригинал"])
+CHECKED_MARK = ({"yes": "підтверджено", "doubt": "сумнівно"}, {"yes": "confirmed", "doubt": "doubtful"},
+                {"yes": "bevestigd", "doubt": "twijfel"}, {"yes": "подтверждено", "doubt": "сомнительно"})
+
+
+def checked_csv(flt: dict) -> bytes:
+    """The finds the person confirmed or doubts, over the books the filter of the overview leaves, as a table."""
+    lang = int(flt["lang"]) if flt.get("lang") in ("0", "1", "2", "3") else 1
+    thr = {k: tuple(float(weights_of(bool(k))[t]) for t in ("threshold_2pct", "threshold_5pct")) for k in ("", "pl")}
+    items = {x["key"]: x for x in overview_pick(overview_items(), flt)}
+    with LOCK:
+        names = sorted({k.split("|", 2)[1] for k, m in load_marks().items() if m.get("status") in ("yes", "doubt")})
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(CHECKED_HEAD[lang])
+    for q in names:
+        for r in review_rows(q, set(items), thr, 1_000_000):
+            if r["mark_st"] in ("yes", "doubt"):
+                x, t = items[r["src"]], (r["log"] or [{"t": 0}])[-1]["t"]
+                w.writerow([cell(v) for v in (
+                    CHECKED_MARK[lang][r["mark_st"]], r["q"], x["place"], x["year"], r["book"], r["frame"], r["image"], r["text"], r["note"],
+                    time.strftime("%Y-%m-%d %H:%M", time.localtime(t)) if t else "", f"{r['score']:.3f}", r.get("url") or "")])
+    return buf.getvalue().encode("utf-8-sig")
 
 
 def cell(v) -> str:
@@ -3840,6 +3872,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.js({"rows": finds_all(q["q"])} if "q" in q else finds_all())
             if u.path == "/api/overview":
                 return self.js(overview_finds(q) if "finds" in q else overview_state(q))
+            if u.path == "/api/checked.csv":
+                return self.send(200, checked_csv(q), "text/csv; charset=utf-8")
             if u.path == "/api/review":
                 return self.js(review(q))
             if u.path == "/api/panels":

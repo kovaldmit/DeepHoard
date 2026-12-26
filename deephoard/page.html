@@ -658,6 +658,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     ov_scans: ['Прочитано сканів', 'Scans read', 'Scans gelezen', "Прочитано сканов"],
     ov_shelf: ['Книги за парафіями та роками', 'Books by parish and year', 'Boeken per parochie en jaar', "Книги по приходам и годам"],
     ov_shelf_tip: ['Рік береться з назви книги, парафію вказуєте ви. Щоб змінити їх, натисніть на назву книги. Книги без парафії та року стоять у кінці.', 'The year is taken from the name of the book, the parish is given by you. To change them, click the name of the book. Books with no parish or year stand at the end.', 'Het jaar komt uit de naam van het boek, de parochie geeft u op. Klik op de naam van het boek om ze te wijzigen. Boeken zonder parochie of jaar staan achteraan.', "Год берётся из названия книги, приход указываете вы. Чтобы изменить их, нажмите на название книги. Книги без прихода и года стоят в конце."],
+    ov_export: ['Завантажити перевірені знахідки: {0}', 'Download the checked finds: {0}', 'Gecontroleerde vondsten downloaden: {0}', "Скачать проверенные находки: {0}"],
     ov_nomatch: ['За цим фільтром книг немає.', 'No books match this filter.', 'Geen boeken voor dit filter.', "По этому фильтру книг нет."],
     ov_part: ['Показано книг: {0} з {1}', 'Books shown: {0} of {1}', 'Boeken getoond: {0} van {1}', "Показано книг: {0} из {1}"],
     bk_year: ['Рік або роки', 'Year or years', 'Jaar of jaren', "Год или годы"],
@@ -1345,12 +1346,14 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       }).join('') + '</div>' : '');
   }
   function namesHtml(d) {
+    var ready = d.rows.reduce(function (n, r) { return n + r.yes + r.doubt; }, 0);       // confirmed and doubtful, with the filter on
     var none = d.rows.filter(function (r) { return !(r.sure + r.maybe + r.no); }), some = d.rows.filter(function (r) { return r.sure + r.maybe + r.no; });
     var td = function (v) { return '<td class="num">' + (v ? nf.format(v) : '<span class="muted">0</span>') + '</td>'; };
     return (some.length ? '<table class="best"><thead><tr>' + ['q', 'sure', 'maybe', 'rival', 'yes', 'no', 'bk'].map(function (k) { return '<th>' + T('ov_' + k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       some.map(function (r) {
         return '<tr><td><button class="lnk" data-review="' + esc(r.q) + '">' + esc(r.q) + '</button></td>' + td(r.sure) + td(r.maybe) + (r.rival ? '<td class="num">' + nf.format(r.rival) + ' <span class="muted small">' + esc(r.rivals.join(', ')) + '</span></td>' : td(0)) + td(r.yes) + td(r.no) + td(r.books) + '</tr>';
       }).join('') + '</tbody></table><p class="muted small" style="margin-top:10px">' + T('ov_sum', nf.format(d.words)) + '</p>' : '') +
+      (ready ? '<p style="margin-top:12px"><a class="btn sm" download="deephoard-checked.csv" href="/api/checked.csv?lang=' + LANG + '&amp;' + esc(overQuery()) + '">' + T('ov_export', nf.format(ready)) + '</a></p>' : '') +
       (none.length ? '<p class="muted small" style="margin-top:6px">' + T('ov_zero', esc(none.map(function (r) { return r.q; }).join(', '))) + '</p>' : '');
   }
 
