@@ -275,6 +275,8 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 3p
 
 .inp{flex:1;min-width:0;min-height:52px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--surface);outline:0}
 .inp:focus{border-color:var(--accent)}
+.gp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:14px}
+.gp-v{font-size:22px;font-weight:600;margin-top:4px}
 .shelf{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:18px}
 .shelf[hidden]{display:none}
 .shelf label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink-3);min-width:0}
@@ -460,6 +462,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       <button class="btn sm" id="ovReset" data-t="ov_reset" hidden></button>
     </div>
     <div id="ovProg"></div>
+    <div id="ovGpu"></div>
     <div class="sect" id="ovShelfBox" hidden>
       <div class="head"><h2 data-t="ov_shelf"></h2><span class="hint" tabindex="0">?<span class="tip" data-t="ov_shelf_tip"></span></span></div>
       <div id="ovShelf"></div>
@@ -658,6 +661,22 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     ov_scans: ['Прочитано сканів', 'Scans read', 'Scans gelezen', "Прочитано сканов"],
     ov_shelf: ['Книги за парафіями та роками', 'Books by parish and year', 'Boeken per parochie en jaar', "Книги по приходам и годам"],
     ov_shelf_tip: ['Рік береться з назви книги, парафію вказуєте ви. Щоб змінити їх, натисніть на назву книги. Книги без парафії та року стоять у кінці.', 'The year is taken from the name of the book, the parish is given by you. To change them, click the name of the book. Books with no parish or year stand at the end.', 'Het jaar komt uit de naam van het boek, de parochie geeft u op. Klik op de naam van het boek om ze te wijzigen. Boeken zonder parochie of jaar staan achteraan.', "Год берётся из названия книги, приход указываете вы. Чтобы изменить их, нажмите на название книги. Книги без прихода и года стоят в конце."],
+    gp_h: ['Відеокарта', 'Graphics card', 'Videokaart', "Видеокарта"],
+    gp_temp: ['Температура', 'Temperature', 'Temperatuur', "Температура"],
+    gp_load: ['Завантаження', 'Load', 'Belasting', "Загрузка"],
+    gp_mem: ['Пам\'ять', 'Memory', 'Geheugen', "Память"],
+    gp_power: ['Споживання', 'Power draw', 'Verbruik', "Потребление"],
+    gp_deg: ['{0} °C', '{0} °C', '{0} °C', "{0} °C"],
+    gp_gb: ['{0} з {1} ГБ', '{0} of {1} GB', '{0} van {1} GB', "{0} из {1} ГБ"],
+    gp_w: ['{0} Вт', '{0} W', '{0} W', "{0} Вт"],
+    gp_max: ['найбільше: {0}', 'highest: {0}', 'hoogste: {0}', "максимум: {0}"],
+    gp_avg: ['у середньому: {0}', 'on average: {0}', 'gemiddeld: {0}', "в среднем: {0}"],
+    gp_na: ['немає даних', 'no data', 'geen gegevens', "нет данных"],
+    gp_span: ['Найбільше і середнє - за останні хвилини: {0}. Дані збираються під час пошуку або поки відкрита ця вкладка.', 'Highest and average over the last minutes: {0}. Data is collected during a search or while this tab is open.', 'Hoogste en gemiddelde over de laatste minuten: {0}. Gegevens worden verzameld tijdens een zoekactie of zolang dit tabblad open is.', "Максимум и среднее за последние минуты: {0}. Данные собираются во время поиска или пока открыта эта вкладка."],
+    gp_hot: ['Карта зараз сповільнюється через нагрів. Поставте меншу потужність у налаштуваннях або поліпште охолодження.', 'The card is slowing down because of heat. Choose a lower power in the settings or improve the cooling.', 'De kaart vertraagt door de warmte. Kies minder vermogen in de instellingen of verbeter de koeling.', "Карта сейчас замедляется из-за нагрева. Поставьте меньшую мощность в настройках или улучшите охлаждение."],
+    gp_hot_h: ['За цей час карта сповільнювалася через нагрів.', 'The card slowed down because of heat during this time.', 'De kaart is in deze tijd door warmte vertraagd.', "За это время карта замедлялась из-за нагрева."],
+    gp_cpu: ['Пошуки з цієї програми йдуть на процесорі.', 'Searches started in this program run on the processor.', 'Zoekacties van dit programma draaien op de processor.', "Поиски из этой программы идут на процессоре."],
+    gp_none: ['Датчики відеокарти недоступні. На пошук це не впливає.', 'The sensors of the graphics card are not available. This does not affect the search.', 'De sensoren van de videokaart zijn niet beschikbaar. Dit heeft geen invloed op het zoeken.', "Датчики видеокарты недоступны. На поиск это не влияет."],
     ov_export: ['Завантажити перевірені знахідки: {0}', 'Download the checked finds: {0}', 'Gecontroleerde vondsten downloaden: {0}', "Скачать проверенные находки: {0}"],
     ov_nomatch: ['За цим фільтром книг немає.', 'No books match this filter.', 'Geen boeken voor dit filter.', "По этому фильтру книг нет."],
     ov_part: ['Показано книг: {0} з {1}', 'Books shown: {0} of {1}', 'Boeken getoond: {0} van {1}', "Показано книг: {0} из {1}"],
@@ -1285,7 +1304,23 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     var n = ++OVN, f = overQuery(), last = function (go) { return function (d) { if (n === OVN) go(d); }; };   // an answer to an older filter is dropped
     api('/api/overview?' + f).then(last(function (d) { overFilter(d); put('ovProg', overHtml(d)); $('ovShelfBox').hidden = !d.books.all; put('ovShelf', shelfHtml(d)); }))
       .catch(last(function (e) { put('ovProg', '<div class="err">' + esc(e.message) + '</div>'); }));
+    api('/api/gpu').then(function (d) { put('ovGpu', gpuHtml(d)); }).catch(function () { put('ovGpu', ''); });
     api('/api/overview?finds=1&' + f).then(last(function (d) { put('ovNames', namesHtml(d)); })).catch(last(function (e) { put('ovNames', '<div class="err">' + esc(e.message) + '</div>'); }));
+  }
+  function gpuHtml(d) {
+    var n = d.now, h = d.hour, one = function (v) { return new Intl.NumberFormat(LOC[LANG], { maximumFractionDigits: 1 }).format(v); };
+    var is = function (v) { return v !== null && v !== undefined; }, gb = function (v) { return one(v / 1024); };
+    var box = function (k, v, more) { return '<div><p class="label" style="margin:0">' + T(k) + '</p><p class="num gp-v">' + (v || '<span class="muted">' + T('gp_na') + '</span>') + '</p>' + (more ? '<p class="muted small num">' + more + '</p>' : '') + '</div>'; };
+    var head = '<div class="card" style="margin-top:14px"><div class="head"><h3>' + T('gp_h') + '</h3><span class="sp"></span><span class="muted small">' + (n ? esc(n.name) : '') + '</span></div>';
+    if (!n) return head + '<p class="muted" style="margin-top:8px">' + T(d.state === 'cpu' ? 'gp_cpu' : 'gp_none') + '</p></div>';
+    var full = is(n.used) && is(n.total);
+    return head + (d.cpu ? '<p class="muted" style="margin-top:8px">' + T('gp_cpu') + '</p>' : '') + '<div class="gp">' +
+      box('gp_temp', is(n.temp) && T('gp_deg', one(Math.round(n.temp))), is(h.temp_max) && T('gp_max', T('gp_deg', one(Math.round(h.temp_max))))) +
+      box('gp_load', is(n.load) && one(n.load) + '%', is(h.load_avg) && T('gp_avg', one(h.load_avg) + '%')) +
+      box('gp_mem', full && T('gp_gb', gb(n.used), gb(n.total)), full && is(h.used_max) && T('gp_max', T('gp_gb', gb(h.used_max), gb(n.total)))) +
+      box('gp_power', is(n.power) && T('gp_w', one(Math.round(n.power)))) + '</div>' +
+      (n.hot ? '<div class="warn small" style="margin-top:12px">' + T('gp_hot') + '</div>' : h.hot ? '<p class="small" style="margin-top:12px">' + T('gp_hot_h') + '</p>' : '') +
+      '<p class="muted small" style="margin-top:12px">' + T('gp_span', nf.format(h.minutes)) + '</p></div>';
   }
   // the filter: place null = all parishes, '' = books with no parish; kept over a reload like the tab
   var OVN = 0, OVF = { place: null, from: '', to: '', undated: true }, OVSHUT = {};

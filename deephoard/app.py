@@ -54,6 +54,7 @@ from . import __version__ as VERSION
 from . import config
 from . import fetch as F
 from . import overview as OV
+from . import gpu as GPU
 from . import power as SP
 
 REPO = config.REPO
@@ -1043,6 +1044,19 @@ class Device:
 
 INSTALL = Installer()
 DEVICE = Device()
+SENSORS = GPU.Monitor()
+
+
+def gpu_state() -> dict:
+    return SENSORS.state(DEVICE.state()["choice"] == "cpu")
+
+
+def searching() -> bool:
+    """A book is being searched, by the program or by a queue outside it."""
+    with LOCK:
+        if any(j["status"] in ("running", "stopping") for j in JOBS.jobs.values()):
+            return True
+    return any(x["status"] == "running" for x in OV.outside(OUT, time.time()))
 
 
 class LatinSetup:
@@ -3247,6 +3261,7 @@ CHECKS = {"unchecked": "", "confirmed": "yes", "doubtful": "doubt", "rejected": 
 MCP_TOOLS = [
     {"name": "status", "description": "The whole picture: the surnames searched for, the list of books in the order they run "
      "(id, name, source, status, phase download/search, percent, frames, finds, seconds left, error), power level, "
+     "gpu (temperature in C, load in %, memory in MiB, power in W, hot = slowed down by heat, now and over the last hour; null = no such sensor), "
      "whether FamilySearch is signed in, whether the program is installed.", "inputSchema": _obj({})},
     {"name": "set_surnames", "description": "Replace the list of surnames searched for in every book. Cyrillic (Latin letters when "
      "status says tab = latin), one word each, as written in the books (e.g. masculine form; the feminine form is found by itself). Finished books are searched "
@@ -3382,7 +3397,7 @@ def mcp_call(name: str, a: dict) -> object:
             q.append(e)
         inst = INSTALL.state()
         return {"tab": "latin" if active_search_id() == LATIN else "cyrillic", "latin_ready": LATIN_SETUP.ready(),
-                "surnames": surnames(), "on_hold": held(), "version": VERSION, "list": q, "power": POWER.mode, "power_now": SP.level(),
+                "surnames": surnames(), "on_hold": held(), "version": VERSION, "list": q, "power": POWER.mode, "power_now": SP.level(), "gpu": gpu_state(),
                 "familysearch": BOOKS.fs_state(), "familysearch_risk_accepted": SETTINGS.get("fs_risk") is True,
                 "installed": bool(inst["ready"] and inst["have"]["e10"]), "finds_table": str(FINDS)}
     if name == "set_surnames":
@@ -3949,6 +3964,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.js({"rows": finds_all(q["q"])} if "q" in q else finds_all())
             if u.path == "/api/overview":
                 return self.js(overview_finds(q) if "finds" in q else overview_state(q))
+            if u.path == "/api/gpu":
+                return self.js(gpu_state())
             if u.path == "/api/checked.csv":
                 return self.send(200, checked_csv(q), "text/csv; charset=utf-8")
             if u.path == "/api/review":
@@ -4361,6 +4378,7 @@ def main() -> None:
         SETTINGS.set("folders", list(dict.fromkeys(str(Path(j["pages"]).parent if Path(j["pages"]).name == "frames" else j["pages"])
                                                    for j in JOBS.jobs.values() if not j.get("book") and not j.get("pdf")))[-200:])
     threading.Thread(target=UPDATE.auto, daemon=True).start()
+    threading.Thread(target=SENSORS.watch, args=(searching,), daemon=True).start()
     threading.Timer(6, late_files).start()
     atexit.register(stop_all)
     DEVICE.probe_async()
