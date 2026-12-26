@@ -106,6 +106,48 @@ class Shelves(unittest.TestCase):
         self.assertEqual(OV.places(self.BOOKS), [["Василишки", 1], ["Желудок", 4], ["", 2]])
 
 
+class Books(unittest.TestCase):
+    """Batches b1..b4 of a queue: a book in two batches, two books in one batch, a scan read twice."""
+    ROWS = [("b1", "1.jpg", "s1", "1865", "Births, 7"), ("b1", "2.jpg", "s2", "1865", "Births, 7"), ("b2", "1.jpg", "s3", "1865", "births,  7"),
+            ("b2", "2.jpg", "s4", "1866", "Births, 7"), ("b3", "9.jpg", "s1", "1865", "Births, 7"), ("b4", "1.jpg", "s5", "1870", "Deaths, 8")]
+
+    def read(self, **status):
+        with tempfile.TemporaryDirectory() as t:
+            run = Path(t) / "case" / "q"
+            write(run / "books.csv", [dict(zip(("batch", "file", "scan", "place", "year", "title"), (b, f, s, "Желудок", y, n))) for b, f, s, y, n in self.ROWS])
+            runs = run / "b2" / "a1" / "out" / "runs"
+            runs.mkdir(parents=True)
+            (runs / "b2.jsonl").write_text('{"frame": "1", "q": {}}\n{"frame": "2", "q"', encoding="utf-8")   # the second line is being written
+            items = [item(st, 2, 0, run="q", batch=b, key=f"q/{b}", attempt="a1", place="", year="") for b, st in status.items()]
+            return OV.books(Path(t), items + [item("stopped", 9, 4.5, key="own", place="", year="1801")])
+
+    def test_put_together(self):
+        d = self.read(b1="done", b2="running", b3="queued", b4="error")
+        self.assertEqual([(b["year"], b["name"], b["read"], b["total"], b["status"]) for b in d],
+                         [("1865", "Births, 7", 3, 3, "done"), ("1866", "Births, 7", 0, 1, "running"), ("1870", "Deaths, 8", 0, 1, "error"),
+                          ("1801", "n", 4.5, 9, "partial")])
+        s = OV.state(d)
+        self.assertEqual((s["books"]["all"], s["books"]["done"], s["books"]["partial"], s["pages"], s["read"]), (4, 1, 1, 14, 7))
+
+    def test_nothing_goes_on(self):
+        d = self.read(b1="done", b2="queued", b3="queued", b4="queued")
+        self.assertEqual([(b["read"], b["status"]) for b in d[:3]], [(2, "partial"), (0, "new"), (0, "new")])
+        self.assertEqual(d[0]["key"], self.read(b1="queued")[0]["key"])                 # the same key whatever is read
+
+    def test_pages_of_a_book(self):
+        d = self.read(b1="done", b2="done", b3="done", b4="done")
+        own = OV.owner(d[:1] + d[3:])
+        self.assertEqual(own("q/b1", "1_L.jpg"), (d[0]["key"], "s1_L"))
+        self.assertEqual(own("q/b3", "9_L.jpg"), own("q/b1", "1_L.jpg"))                # one scan in two batches is one page
+        self.assertEqual([own("q/b2", "2_L.jpg"), own("q/b4", "1_R.jpg"), own("other", "1_L.jpg")], [None] * 3)
+        self.assertEqual(own("own", "p.jpg"), ("own", "p.jpg"))
+
+    def test_words_not_checked(self):
+        d = OV.surnames([find("А", 3, (0, 100)), find("Б", 2, (5, 95), mark="yes"), find("А", 1, (300, 400)), find("Б", 1, (300, 400), mark="no"),
+                         find("А", 1, (600, 700), mark="no")], [])
+        self.assertEqual(d["books"], {"b": [2, 1]})
+
+
 class Checks(unittest.TestCase):
     def test_history(self):
         a = OV.checked({}, "doubt", None, 10)

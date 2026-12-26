@@ -3063,6 +3063,10 @@ def overview_items() -> list[dict]:
     return items + OV.outside(OUT, time.time())
 
 
+def overview_books() -> list[dict]:
+    return OV.books(OUT, overview_items())
+
+
 def overview_pick(items: list[dict], q: dict) -> list[dict]:
     """The books the filter of the tab leaves: ?place= (empty = no parish, absent = all) &from= &to= &undated=0."""
     y = [int(q[k]) if str(q.get(k) or "").isdigit() else 0 for k in ("from", "to")]
@@ -3073,8 +3077,11 @@ def overview_pick(items: list[dict], q: dict) -> list[dict]:
 
 def overview_state(q: dict) -> dict:
     items = overview_items()
-    some = overview_pick(items, q)
-    return {**OV.progress(some), "current": OV.current(items), "places": OV.places(items), "shelves": OV.shelves(some), "of": len(items)}
+    books = OV.books(OUT, items)
+    some = overview_pick(books, q)
+    parts = {k for b in some for k in b["parts"]}
+    return {**OV.state(some), "errors": OV.progress([x for x in items if x["key"] in parts])["errors"], "current": OV.current(items),
+            "places": OV.places(books), "shelves": OV.shelves(some), "of": len(books)}
 
 
 _PLACES: dict[str, tuple] = {}                        # per book: (state of its files and marks, rows of overview_finds)
@@ -3108,8 +3115,17 @@ def overview_finds(flt: dict) -> dict:
         except (OSError, ValueError, KeyError, TypeError):
             continue                                  # not searched yet, or being written
     sure = {"": float(weights_of(False)["threshold_2pct"]), "pl": float(weights_of(True)["threshold_2pct"])}
-    keys = {x["key"] for x in overview_pick(overview_items(), flt)}
-    return OV.surnames([r for r in rows + OV.outside_finds(OUT, sure, get_mark) if r["book"] in keys], names)
+    own, res = OV.owner(overview_pick(overview_books(), flt)), []
+    for r in rows + OV.outside_finds(OUT, sure, get_mark):
+        at = own(r["book"], r["page"])
+        if at:
+            res.append({**r, "book": at[0], "page": at[1]})
+    return OV.surnames(res, names)
+
+
+def book_label(b: dict) -> str:
+    """A book of an outside queue is named by its kind only: with the parish and the year."""
+    return b["name"] if b["id"] else ", ".join(filter(None, (b["place"], b["year"], b["name"])))
 
 
 def review(flt: dict) -> dict:
@@ -3117,24 +3133,30 @@ def review(flt: dict) -> dict:
     or with ?q= the lines of that surname, best first."""
     thr = thresholds()
     if "q" not in flt:
-        name = next((x["name"] for x in overview_pick(overview_items(), flt)), "") if flt.get("book") else ""
+        name = next((book_label(x) for x in overview_pick(overview_books(), flt)), "") if flt.get("book") else ""
         return {"id": "", "name": name, "thr2": thr[""][0], "thr5": thr[""][1],
                 "queries": [{"q": r["q"], "n2": r["sure"], "n5": r["sure"] + r["maybe"]} for r in overview_finds(flt)["rows"]
                             if r["sure"] + r["maybe"] + r["no"]]}
-    return {"rows": review_rows(flt["q"], {x["key"] for x in overview_pick(overview_items(), flt)}, thr, 400)[:1000]}
+    return {"rows": review_rows(flt["q"], overview_pick(overview_books(), flt), thr, 400)[:1000]}
 
 
-def review_rows(q: str | None, keys: set[str], thr: dict[str, tuple], limit: int) -> list[dict]:
+def review_rows(q: str | None, books: list[dict], thr: dict[str, tuple], limit: int) -> list[dict]:
     """The lines of one surname (None: of all) in these books, best first; `limit`: the most lines of one surname in one
-    book of the program."""
+    book of the program. `src` of a line is the key of its book."""
+    keys, own, res = {k for b in books for k in b["parts"]}, OV.owner(books), []
+    label = {b["key"]: book_label(b) for b in books}
     with LOCK:
         jobs = [j for j in JOBS.jobs.values() if j["id"] in keys]
     rows = OV.outside_rows(OUT, q, keys, thr, get_mark)
     for j in jobs:
         t = thr["pl" if j.get("lang") else ""]
-        for own in (x for x in j["queries"] if q is None or x.lower() == q.lower()):
-            rows += [{**r, "q": own, "job": j["id"], "src": j["id"], "book": j["name"], "thr2": t[0], "thr5": t[1]} for r in JOBS.rows(j["id"], own, limit)]
-    return sorted(rows, key=lambda r: -r["score"])
+        for name in (x for x in j["queries"] if q is None or x.lower() == q.lower()):
+            rows += [{**r, "q": name, "job": j["id"], "src": j["id"], "book": j["name"], "thr2": t[0], "thr5": t[1]} for r in JOBS.rows(j["id"], name, limit)]
+    for r in rows:
+        at = own(r["src"], r["image"] or r["frame"])
+        if at:
+            res.append({**r, "src": at[0], "book": label[at[0]]})
+    return sorted(res, key=lambda r: -r["score"])
 
 
 def thresholds() -> dict[str, tuple[float, float]]:
@@ -3154,14 +3176,14 @@ def checked_csv(flt: dict) -> bytes:
     """The finds the person confirmed or doubts, over the books the filter of the overview leaves, as a table."""
     lang = int(flt["lang"]) if flt.get("lang") in ("0", "1", "2", "3") else 1
     thr = thresholds()
-    items = {x["key"]: x for x in overview_pick(overview_items(), flt)}
+    items = {x["key"]: x for x in overview_pick(overview_books(), flt)}
     with LOCK:
         names = sorted({k.split("|", 2)[1] for k, m in load_marks().items() if m.get("status") in ("yes", "doubt")})
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
     w.writerow(CHECKED_HEAD[lang])
     for q in names:
-        for r in review_rows(q, set(items), thr, 1_000_000):
+        for r in review_rows(q, list(items.values()), thr, 1_000_000):
             if r["mark_st"] in ("yes", "doubt"):
                 x, t = items[r["src"]], (r["log"] or [{"t": 0}])[-1]["t"]
                 w.writerow([cell(v) for v in (
@@ -3359,7 +3381,7 @@ def mcp_filter(a: dict) -> dict:
         q["place"] = str(a["parish"]).strip()
     if a.get("book"):
         q["book"] = str(a["book"])
-        if not overview_pick(overview_items(), q):
+        if not overview_pick(overview_books(), q):
             raise ValueError("no such book: take `book` from overview")
     return q
 
@@ -3368,7 +3390,7 @@ def mcp_overview(a: dict) -> dict:
     q = mcp_filter(a)
     d = overview_state(q)
     return {"books_shown": d["books"]["all"], "books_all": d["of"], "books_by_status": {k: v for k, v in d["books"].items() if k != "all"},
-            "pages": d["pages"], "pages_read": d["read"], "percent": d["pct"], "seconds_left": d["eta_s"], "errors": d["errors"],
+            "pages": d["pages"], "pages_read": d["read"], "percent": d["pct"], "seconds_left": sum(c["eta_s"] for c in d["current"]), "errors": d["errors"],
             "parishes": [{"parish": p, "books": n} for p, n in d["places"]],
             "books": [{"book": b["key"], "name": b["name"], "parish": s["place"], "year": b["year"], "status": b["status"],
                        "pages": b["total"], "pages_read": b["read"]} for s in d["shelves"] for b in s["books"]],
@@ -3380,8 +3402,8 @@ def mcp_overview(a: dict) -> dict:
 def mcp_review(a: dict) -> dict:
     if a.get("check") is not None and a["check"] not in CHECKS:
         raise ValueError("check: one of " + ", ".join(CHECKS))
-    items = {x["key"]: x for x in overview_pick(overview_items(), mcp_filter(a))}
-    rows = [r for r in review_rows(str(a["surname"]) if a.get("surname") else None, set(items), thresholds(), 400)
+    items = {x["key"]: x for x in overview_pick(overview_books(), mcp_filter(a))}
+    rows = [r for r in review_rows(str(a["surname"]) if a.get("surname") else None, list(items.values()), thresholds(), 400)
             if (r["score"] >= r["thr5"] or r["mark_st"]) and (a.get("check") is None or r["mark_st"] == CHECKS[a["check"]])]
     at, n = max(0, int(a.get("offset") or 0)), min(200, max(1, int(a.get("limit") or 30)))
     said, res = {v: k for k, v in CHECKS.items()}, []

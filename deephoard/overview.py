@@ -2,7 +2,8 @@
 standard library only; app.py collects the data.
 
 Besides the books of the program it understands queues run from outside of it (a script that calls deephoard.search batch
-after batch): any <out>/<folder>/<run>/ with plan.csv, progress.csv and finds.csv."""
+after batch): any <out>/<folder>/<run>/ with plan.csv, progress.csv and finds.csv. An optional books.csv there
+(batch, file, scan, place, year, title) says which book every scan is from: a batch may hold a part of a book or several."""
 from __future__ import annotations
 
 import csv
@@ -70,7 +71,7 @@ def shelves(items: list[dict]) -> list[dict]:
     for x in items:
         name = ", ".join(parishes(x["place"]))
         by.setdefault(name.lower(), {"place": name, "books": []})["books"].append(
-            {k: x[k] for k in ("id", "key", "name", "status", "total", "error")} | {"read": int(x["read"]), "year": x["year"]})
+            {k: x[k] for k in ("id", "key", "name", "status", "total")} | {"read": int(x["read"]), "year": x["year"]})
     res = sorted(by.values(), key=lambda s: (not s["place"], s["place"].lower()))
     for s in res:
         s["books"].sort(key=lambda b: (years(b["year"]) or (9999, 9999), b["name"].lower()))
@@ -84,6 +85,95 @@ def places(items: list[dict]) -> list[list]:
         for p in parishes(x["place"]) or [""]:
             n.setdefault(p.lower(), [p, 0])[1] += 1
     return sorted(n.values(), key=lambda p: (not p[0], p[0].lower()))
+
+
+def batch_books(out: Path) -> dict[str, dict[str, dict]]:
+    """Batch of an outside queue -> its scans by file name without the extension -> their rows of books.csv."""
+    res: dict[str, dict[str, dict]] = {}
+    for f in out.glob("*/*/books.csv"):
+        for r in table(f):
+            if r.get("batch") and r.get("file") and r.get("scan") and r.get("title"):
+                res.setdefault(f"{f.parent.name}/{r['batch']}", {})[Path(r["file"]).stem] = r
+    return res
+
+
+def scans_done(out: Path, x: dict) -> set[str]:
+    """The scans a running batch has read so far, by file name without the extension."""
+    done = set()
+    for f in out.glob(f"*/{x['run']}/{x['batch']}/{x['attempt'] or '-'}/out/runs/*.jsonl"):
+        if f.name != "timing.jsonl":
+            try:
+                with f.open("rb") as h:
+                    done |= {m[1].decode("utf-8", "replace") for line in h if line.endswith(b"\n")
+                             and (m := re.match(rb'\{"frame": "([^"]+)"', line))}
+            except OSError:
+                pass
+    return done
+
+
+def books(out: Path, items: list[dict]) -> list[dict]:
+    """The books themselves, put together from the entries of outside() and of the program. A scan read by several
+    batches counts once. status: done, running, error, partial (some scans read, nothing goes on), new. `parts`:
+    the batches the book is in -> its scans there (file name without the extension -> the scan), None = the whole batch."""
+    known, res, real = batch_books(out), [], {}
+    for x in items:
+        scans = known.get(x["key"]) if x.get("run") else None
+        if not scans:
+            st = {"stopping": "running"}.get(x["status"], x["status"])
+            res.append({**x, "status": st if st in ("done", "running", "error") else "partial" if x["read"] >= 1 else "new",
+                        "parts": {x["key"]: None}})
+            continue
+        done = set(scans) if x["status"] == "done" else scans_done(out, x) if x["status"] == "running" else set()
+        for stem, r in scans.items():
+            k = tuple(" ".join((r.get(c) or "").split()) for c in ("place", "year", "title"))
+            low = "|".join(k).lower()
+            b = real.get(low)
+            if b is None:
+                b = real[low] = {"id": "", "key": "book/" + hashlib.sha1(low.encode("utf-8")).hexdigest()[:12], "name": k[2], "place": k[0],
+                                 "year": year_label(k[1]), "parts": {}, "scans": {}}
+                res.append(b)
+            b["parts"].setdefault(x["key"], {})[stem] = r["scan"]
+            b["scans"].setdefault(r["scan"], set()).add("done" if stem in done else x["status"])
+    for b in real.values():
+        seen = b.pop("scans").values()
+        left = [s for s in seen if "done" not in s]
+        b.update(total=len(seen), read=len(seen) - len(left),
+                 status="done" if not left else next((s for s in ("running", "error") if any(s in x for x in left)),
+                                                     "partial" if len(left) < len(seen) else "new"))
+    return res
+
+
+def owner(some: list[dict]):
+    """A function (batch, page image) -> (key of its book, the page by its scan) for these books, None for the others."""
+    at: dict[str, dict | str] = {}
+    for b in some:
+        for batch, scans in b["parts"].items():
+            if scans is None:
+                at[batch] = b["key"]
+            else:
+                at.setdefault(batch, {}).update((stem, (b["key"], scan)) for stem, scan in scans.items())
+
+    def find(batch: str, page: str) -> tuple[str, str] | None:
+        own = at.get(batch)
+        if own is None:
+            return None
+        if isinstance(own, str):
+            return own, page
+        stem = Path(page).stem
+        side = stem[-2:] if stem[-2:] in ("_L", "_R") else ""
+        hit = own.get(stem[:-2] if side else stem)
+        return (hit[0], hit[1] + side) if hit else None
+    return find
+
+
+def state(some: list[dict]) -> dict:
+    """How far these books are read, all together."""
+    n = dict.fromkeys(("all", "done", "running", "partial", "new", "error"), 0)
+    for b in some:
+        n["all"] += 1
+        n[b["status"]] += 1
+    pages, read = sum(b["total"] for b in some), sum(min(b["read"], b["total"]) for b in some)
+    return {"books": n, "pages": int(pages), "read": int(read), "pct": round(100 * read / pages, 1) if pages else 0}
 
 
 def lines_done(run: Path, r: dict) -> int:
@@ -111,7 +201,7 @@ def outside(out: Path, now: float) -> list[dict]:
                 continue
             total = number(r.get("inputs"), int)
             x = {"id": "", "run": f.parent.name, "batch": r["batch"], "key": f"{f.parent.name}/{r['batch']}", "name": f"{f.parent.name} / {r['batch']}",
-                 "place": p.get("place") or "", "year": year_label(p.get("year") or ""), "status": st, "lang": "" if model == "ru" else model,
+                 "place": p.get("place") or "", "year": year_label(p.get("year") or ""), "status": st, "attempt": r.get("attempt") or "", "lang": "" if model == "ru" else model,
                  "total": total, "read": total if st == "done" else 0, "error": r.get("error") or "" if st == "error" else ""}
             if st == "done":
                 x["timed"] = (number(r.get("seconds")), number(r.get("read"), int))
@@ -183,7 +273,7 @@ def current(items: list[dict]) -> list[dict]:
     known, res = speeds(items), []
     for r in on:
         now = next((x for x in r if x["status"] in ("running", "stopping")), None)
-        res.append({**progress(r, known), "name": r[0].get("run") or r[0]["name"],
+        res.append({**progress(r, known), "name": r[0].get("run") or r[0]["name"], "queue": bool(r[0].get("run")),
                     "now": {"name": now["batch"], "read": int(now["read"]), "total": now["total"]} if now and now.get("run") else None,
                     "active": now is not None})
     return res
@@ -319,7 +409,8 @@ def blank(q: str) -> dict:
 def surnames(rows: list[dict], names: list[str]) -> dict:
     """The finds per surname. A row: q, book, page, score, sure, mark ("yes", "no", "doubt", ""), x, y.
     Several surnames of the list often fire at one word (Маркевич at Марцинкевич): the word is counted in `rival` of
-    every surname but the best one there, `rivals` says who won. A find the person rejected competes for nothing."""
+    every surname but the best one there, `rivals` says who won. A find the person rejected competes for nothing.
+    `books`: per book its words with finds, and how many of them the person has not checked."""
     out: dict[str, dict] = {}
     for n in names:
         out.setdefault(n.lower(), blank(n))
@@ -334,8 +425,8 @@ def surnames(rows: list[dict], names: list[str]) -> dict:
         s["sure" if r["sure"] or r["mark"] == "yes" else "maybe"] += 1
         s["books"].add(r["book"])
         pages.setdefault((r["book"], r["page"]), []).append(r)
-    words = 0
-    for here in pages.values():
+    words, per = 0, {}
+    for (book, _page), here in pages.items():
         best: list[dict] = []
         for r in sorted(here, key=lambda r: (r["mark"] != "yes", -r["score"])):
             top = next((b for b in best if same_place(b, r)), None)
@@ -346,12 +437,15 @@ def surnames(rows: list[dict], names: list[str]) -> dict:
                 s["rival"] += 1
                 s["won"][top["q"]] = s["won"].get(top["q"], 0) + 1
         words += len(best)
+        n = per.setdefault(book, [0, 0])
+        n[0] += len(best)                             # a word is checked when any surname at it is confirmed or doubted
+        n[1] += sum(not any(r["mark"] and same_place(b, r) for r in here) for b in best)
     res = []
     for s in out.values():
         won = s.pop("won")
         res.append({**s, "books": len(s["books"]), "rivals": sorted(won, key=lambda q: -won[q])[:3]})
     res.sort(key=lambda s: (-s["sure"], -s["maybe"], s["q"].lower()))
-    return {"words": words, "rows": res}
+    return {"words": words, "rows": res, "books": per}
 
 
 class Notices:

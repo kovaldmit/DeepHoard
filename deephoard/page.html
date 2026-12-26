@@ -660,8 +660,8 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     ov_year: ['Рік', 'Year', 'Jaar', "Год"],
     ov_book: ['Книга', 'Book', 'Boek', "Книга"],
     ov_scans: ['Прочитано сканів', 'Scans read', 'Scans gelezen', "Прочитано сканов"],
-    ov_shelf: ['Книги за парафіями та роками', 'Books by parish and year', 'Boeken per parochie en jaar', "Книги по приходам и годам"],
-    ov_shelf_tip: ['Рік береться з назви книги, парафію вказуєте ви. Щоб змінити їх, натисніть на назву книги. Книги без парафії та року стоять у кінці.', 'The year is taken from the name of the book, the parish is given by you. To change them, click the name of the book. Books with no parish or year stand at the end.', 'Het jaar komt uit de naam van het boek, de parochie geeft u op. Klik op de naam van het boek om ze te wijzigen. Boeken zonder parochie of jaar staan achteraan.', "Год берётся из названия книги, приход указываете вы. Чтобы изменить их, нажмите на название книги. Книги без прихода и года стоят в конце."],
+    ov_shelf: ['Стан книг', 'State of the books', 'Status van de boeken', "Состояние книг"],
+    ov_shelf_tip: ['Знахідки - це слова на сторінках, де спрацювало хоча б одне прізвище; відхилені вами не рахуються. Рік береться з назви книги, парафію вказуєте ви. Щоб змінити їх, натисніть на назву книги. Книги без парафії та року стоять у кінці.', 'Finds are the words on the pages where at least one surname matched; those you rejected are not counted. The year is taken from the name of the book, the parish is given by you. To change them, click the name of the book. Books with no parish or year stand at the end.', 'Vondsten zijn de woorden op de pagina\'s waar minstens één achternaam paste; afgewezen vondsten tellen niet mee. Het jaar komt uit de naam van het boek, de parochie geeft u op. Klik op de naam van het boek om ze te wijzigen. Boeken zonder parochie of jaar staan achteraan.', "Находки — это слова на страницах, где сработала хотя бы одна фамилия; отклонённые вами не считаются. Год берётся из названия книги, приход указываете вы. Чтобы изменить их, нажмите на название книги. Книги без прихода и года стоят в конце."],
     nt_l: ['Сповіщення', 'Notifications', 'Meldingen', "Уведомления"],
     nt_on: ['Повідомляти про кінець черги та помилки', 'Tell me when the queue ends and about errors', 'Meld het einde van de wachtrij en fouten', "Сообщать об окончании очереди и ошибках"],
     nt_tip: ['Сповіщення показує цей браузер на цьому комп\'ютері. Нікуди в інтернет нічого не надсилається. Вкладка з програмою має бути відкрита, її можна згорнути. Якщо вона була закрита, сповіщення з\'явиться, коли ви її відкриєте.', 'This browser shows the notifications on this computer. Nothing is sent to the internet. The tab with the program must be open, it may be minimised. If it was closed, the notification appears when you open it.', 'Deze browser toont de meldingen op deze computer. Er gaat niets naar het internet. Het tabblad met het programma moet open zijn, het mag geminimaliseerd zijn. Was het gesloten, dan verschijnt de melding zodra u het opent.', "Уведомления показывает этот браузер на этом компьютере. В интернет ничего не отправляется. Вкладка с программой должна быть открыта, её можно свернуть. Если она была закрыта, уведомление появится, когда вы её откроете."],
@@ -696,11 +696,21 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     ov_cur: ['Поточне завдання', 'Current task', 'Huidige taak', "Текущее задание"],
     ov_idle: ['Завдання не виконується, залишилися непрочитані книги', 'Not running, some books are still to be read', 'Niet actief, er zijn nog ongelezen boeken', "Задание сейчас не выполняется, остались непрочитанные книги"],
     ov_now: ['Зараз: {0}, {1} з {2}', 'Now: {0}, {1} of {2}', 'Nu: {0}, {1} van {2}', "Сейчас: {0}, {1} из {2}"],
-    ov_total: ['Усі завдання', 'All tasks', 'Alle taken', "Все задания"],
+    ov_full: ['Книг: {0}, прочитано повністю: {1}', 'Books: {0}, read in full: {1}', 'Boeken: {0}, volledig gelezen: {1}', "Книг: {0}, прочитано полностью: {1}"],
+    ov_left: ['читаються: {0}, прочитано частково: {1}, не розпочато: {2}, з помилкою: {3}', 'being read: {0}, read in part: {1}, not started: {2}, with an error: {3}', 'worden gelezen: {0}, deels gelezen: {1}, niet begonnen: {2}, met een fout: {3}', "читаются: {0}, прочитано частично: {1}, не начато: {2}, с ошибкой: {3}"],
+    ov_added: ['Враховано лише скани, додані до DeepHoard.', 'Only the scans added to DeepHoard are counted.', 'Alleen de scans die aan DeepHoard zijn toegevoegd, tellen mee.', "Учтены только сканы, добавленные в DeepHoard."],
+    ov_state: ['Стан', 'State', 'Status', "Состояние"],
+    ov_finds: ['Знахідки', 'Finds', 'Vondsten', "Находки"],
+    ov_fresh: ['не перевірено: {0}', 'not checked: {0}', 'niet gecontroleerd: {0}', "не проверено: {0}"],
+    os_done: ['прочитано', 'read', 'gelezen', "прочитана"],
+    os_running: ['читається', 'being read', 'wordt gelezen', "читается"],
+    os_partial: ['частково', 'in part', 'deels', "частично"],
+    os_new: ['не розпочато', 'not started', 'niet begonnen', "не начата"],
+    os_error: ['помилка', 'error', 'fout', "ошибка"],
+    ov_batches: ['Партій: {0}, готово: {1}', 'Batches: {0}, done: {1}', 'Delen: {0}, klaar: {1}', "Партий: {0}, готово: {1}"],
     ov_books: ['Книг: {0}, готово: {1}', 'Books: {0}, done: {1}', 'Boeken: {0}, klaar: {1}', "Книг: {0}, готово: {1}"],
     ov_pages: ['Сканів прочитано: {0} з {1}', 'Scans read: {0} of {1}', 'Scans gelezen: {0} van {1}', "Сканов прочитано: {0} из {1}"],
     ov_wait: ['у роботі: {0}, у черзі: {1}, зупинено: {2}, з помилкою: {3}', 'running: {0}, waiting: {1}, stopped: {2}, with an error: {3}', 'bezig: {0}, in de wachtrij: {1}, gestopt: {2}, met een fout: {3}', "в работе: {0}, в очереди: {1}, остановлено: {2}, с ошибкой: {3}"],
-    ov_unknown: ['Книг, для яких час ще невідомий: {0}', 'Books with no time estimate yet: {0}', 'Boeken waarvoor de tijd nog onbekend is: {0}', "Книг, для которых время пока неизвестно: {0}"],
     ov_err: ['Книги з помилками', 'Books with errors', 'Boeken met fouten', "Книги с ошибками"],
     ov_h2: ['Знахідки за прізвищами', 'Finds by surname', 'Vondsten per achternaam', "Находки по фамилиям"],
     ov_tip: ['Кілька прізвищ зі списку часто спрацьовують на одному слові. «Краще інше» - скільки знахідок стоять там, де інше прізвище підходить більше; поруч написано, яке саме. Відхилені вами знахідки до «упевнено» й «можливо» не входять.', 'Several surnames of the list often match the same word. Better as another is how many finds stand where another surname fits more; its name is given next to the number. Finds you rejected are not counted in sure and maybe.', 'Vaak passen meerdere achternamen uit de lijst op hetzelfde woord. Beter een andere: het aantal vondsten op een plek waar een andere achternaam beter past; die naam staat ernaast. Vondsten die u hebt afgewezen tellen niet mee bij zeker en misschien.', "Несколько фамилий из списка часто срабатывают на одном слове. «Лучше другая» - сколько находок стоят там, где другая фамилия подходит больше; рядом написано, какая именно. Отклонённые вами находки не входят в «уверенно» и «возможно»."],
@@ -1317,10 +1327,10 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     if (Date.now() - OVT < 10000) return;
     OVT = Date.now();
     var n = ++OVN, f = overQuery(), last = function (go) { return function (d) { if (n === OVN) go(d); }; };   // an answer to an older filter is dropped
-    api('/api/overview?' + f).then(last(function (d) { overFilter(d); put('ovProg', currentHtml(d) + overHtml(d)); $('ovShelfBox').hidden = !d.books.all; put('ovShelf', shelfHtml(d)); }))
+    api('/api/overview?' + f).then(last(function (d) { overFilter(d); OVD = d; put('ovProg', currentHtml(d) + (d.books.all ? '' : '<div class="empty"><p class="lead">' + T(d.of ? 'ov_nomatch' : 'ov_none') + '</p></div>')); $('ovShelfBox').hidden = !d.books.all; put('ovShelf', booksHtml()); }))
       .catch(last(function (e) { put('ovProg', '<div class="err">' + esc(e.message) + '</div>'); }));
     api('/api/gpu').then(function (d) { put('ovGpu', gpuHtml(d)); }).catch(function () { put('ovGpu', ''); });
-    api('/api/overview?finds=1&' + f).then(last(function (d) { put('ovNames', namesHtml(d)); })).catch(last(function (e) { put('ovNames', '<div class="err">' + esc(e.message) + '</div>'); }));
+    api('/api/overview?finds=1&' + f).then(last(function (d) { OVW = d.books; put('ovShelf', booksHtml()); put('ovNames', namesHtml(d)); })).catch(last(function (e) { put('ovNames', '<div class="err">' + esc(e.message) + '</div>'); }));
   }
   function gpuHtml(d) {
     var n = d.now, h = d.hour, one = function (v) { return new Intl.NumberFormat(LOC[LANG], { maximumFractionDigits: 1 }).format(v); };
@@ -1338,6 +1348,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       '<p class="muted small" style="margin-top:12px">' + T('gp_span', nf.format(h.minutes)) + '</p></div>';
   }
   // the filter: place null = all parishes, '' = books with no parish; kept over a reload like the tab
+  var OVD = null, OVW = null;            // the books, and the words with finds in each: two answers, the second one is slower
   var OVN = 0, OVF = { place: null, from: '', to: '', undated: true }, OVSHUT = {};
   try { var ovf = JSON.parse(sessionStorage.getItem('dhOver')); if (ovf) OVF = ovf; } catch (e) {}
   function overQuery() {
@@ -1359,7 +1370,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   }
   function setOver(k, v) {
     if (OVF[k] === v) return;
-    OVF[k] = v;
+    OVF[k] = v; OVW = null;
     try { sessionStorage.setItem('dhOver', JSON.stringify(OVF)); } catch (e) {}
     $('ovReset').hidden = !overOn(); OVT = 0; renderOver();
   }
@@ -1375,9 +1386,12 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   function shelfHtml(d) {
     return '<div class="shelves">' + d.shelves.map(function (s) {
       return '<details data-pl="' + esc(s.place) + '"' + (OVSHUT[s.place] ? '' : ' open') + '><summary>' + (s.place ? esc(s.place) : T('ov_nopl')) + ' <span class="muted num small">' + nf.format(s.books.length) + '</span></summary>' +
-        '<div style="overflow-x:auto"><table class="best"><thead><tr><th>' + T('ov_year') + '</th><th>' + T('ov_book') + '</th><th>' + T('ov_scans') + '</th></tr></thead><tbody>' + s.books.map(function (b) {
+        '<div style="overflow-x:auto"><table class="best"><thead><tr>' + ['year', 'book', 'scans', 'state', 'finds'].map(function (k) { return '<th>' + T('ov_' + k) + '</th>'; }).join('') + '</tr></thead><tbody>' + s.books.map(function (b) {
+          var w = OVW && (OVW[b.key] || [0, 0]);
           return '<tr><td class="num" style="white-space:nowrap">' + (b.year ? esc(b.year) : '<span class="muted" style="font-weight:400">' + T('ov_noyear') + '</span>') + '</td><td>' +
-            (b.id ? '<button class="lnk" data-book="' + esc(b.id) + '">' + esc(b.name) + '</button>' : b.status === 'done' ? '<button class="lnk" data-batch="' + esc(b.key) + '">' + esc(b.name) + '</button>' : esc(b.name)) + '</td><td class="num">' + nf.format(b.read) + ' / ' + nf.format(b.total) + '</td></tr>';
+            (b.id ? '<button class="lnk" data-book="' + esc(b.id) + '">' + esc(b.name) + '</button>' : w && w[0] ? '<button class="lnk" data-batch="' + esc(b.key) + '">' + esc(b.name) + '</button>' : esc(b.name)) +
+            '</td><td class="num" style="white-space:nowrap">' + nf.format(b.read) + ' / ' + nf.format(b.total) + '</td><td' + (b.status === 'new' ? ' class="muted"' : '') + '>' + T('os_' + b.status) + '</td><td class="num">' +
+            (!w ? '<span class="muted">…</span>' : !b.read ? '' : nf.format(w[0]) + (w[1] ? ' <span class="muted small">' + T('ov_fresh', nf.format(w[1])) + '</span>' : '')) + '</td></tr>';
         }).join('') + '</tbody></table></div></details>';
     }).join('') + '</div>';
   }
@@ -1386,7 +1400,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     return (d.current || []).map(function (c) {
       var b = c.books;
       return '<div class="card" style="margin-top:14px"><p class="label" style="margin:0">' + T('ov_cur') + '</p><h3 style="overflow-wrap:anywhere">' + esc(c.name) + '</h3>' +
-        '<div class="head" style="margin-top:10px"><h2 class="num">' + nf.format(Math.floor(c.pct)) + '%</h2><span class="sp"></span><span class="muted num">' + T('ov_books', nf.format(b.all), nf.format(b.done)) + '</span></div>' +
+        '<div class="head" style="margin-top:10px"><h2 class="num">' + nf.format(Math.floor(c.pct)) + '%</h2><span class="sp"></span><span class="muted num">' + T(c.queue ? 'ov_batches' : 'ov_books', nf.format(b.all), nf.format(b.done)) + '</span></div>' +
         '<div class="bar" style="margin:12px 0"><i style="width:' + c.pct + '%"></i></div>' +
         '<p class="num">' + T('ov_pages', nf.format(c.read), nf.format(c.pages)) + '</p>' +
         (c.now ? '<p class="num" style="overflow-wrap:anywhere">' + T('ov_now', esc(c.now.name), nf.format(c.now.read), nf.format(c.now.total)) + '</p>' : '') +
@@ -1394,19 +1408,18 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
         (!c.active ? '<p class="muted" style="margin-top:8px">' + T('ov_idle') + '</p>' : c.eta_s ? '<p style="margin-top:8px">' + T('r_eta', dur(c.eta_s)) + '</p>' : '') + '</div>';
     }).join('');
   }
-  function overHtml(d) {
-    var b = d.books, on = b.running + b.queued;
-    if (!b.all) return '<div class="empty"><p class="lead">' + T(d.of ? 'ov_nomatch' : 'ov_none') + '</p></div>';
-    return '<div class="card" style="margin-top:14px">' + ((d.current || []).length ? '<p class="label" style="margin:0">' + T('ov_total') + '</p>' : '') + '<div class="head"><h2 class="num">' + nf.format(Math.floor(d.pct)) + '%</h2><span class="sp"></span><span class="muted num">' + T('ov_books', nf.format(b.all), nf.format(b.done)) + '</span></div>' +
+  function booksHtml() {
+    var d = OVD, b = d && d.books;
+    if (!d || !b.all) return '';
+    return '<div class="card" style="margin-top:14px"><div class="head"><h2 class="num">' + nf.format(Math.floor(d.pct)) + '%</h2><span class="sp"></span><span class="muted num">' + T('ov_full', nf.format(b.all), nf.format(b.done)) + '</span></div>' +
       '<div class="bar" style="margin:12px 0"><i style="width:' + d.pct + '%"></i></div>' +
       (b.all < d.of ? '<p class="num">' + T('ov_part', nf.format(b.all), nf.format(d.of)) + '</p>' : '') +
       '<p class="num">' + T('ov_pages', nf.format(d.read), nf.format(d.pages)) + '</p>' +
-      '<p class="muted num">' + T('ov_wait', nf.format(b.running), nf.format(b.queued), nf.format(b.stopped), nf.format(b.error)) + '</p>' +
-      (on && d.eta_s ? '<p style="margin-top:8px">' + T('r_eta', dur(d.eta_s)) + '</p>' : '') +
-      (d.unknown ? '<p class="muted small">' + T('ov_unknown', nf.format(d.unknown)) + '</p>' : '') + '</div>' +
+      (b.all > b.done ? '<p class="muted num">' + T('ov_left', nf.format(b.running), nf.format(b.partial), nf.format(b.new), nf.format(b.error)) + '</p>' : '') +
+      '<p class="muted small" style="margin-top:8px">' + T('ov_added') + '</p></div>' +
       (d.errors.length ? '<div class="err" style="margin-top:14px"><b>' + T('ov_err') + '</b>' + d.errors.map(function (x) {
         return '<details><summary>' + esc(x.name) + '</summary><pre>' + esc(errText(x.error)) + '</pre></details>';
-      }).join('') + '</div>' : '');
+      }).join('') + '</div>' : '') + shelfHtml(d);
   }
   function namesHtml(d) {
     var ready = d.rows.reduce(function (n, r) { return n + r.yes + r.doubt; }, 0);       // confirmed and doubtful, with the filter on
