@@ -1,167 +1,184 @@
 {
- "_": "The Thanks tab of the program. People first, the most important contribution first; then the projects DeepHoard stands on. what: [Ukrainian, English, Dutch]. url must be https.",
- "people": [
-  {
-   "name": "Myroslav Holyak",
-   "nick": "vbhjckfd",
-   "url": "https://github.com/vbhjckfd",
-   "what": [
-    "Запуск на Mac з чипом Apple (MPS), Makefile, тихіші прогони, запуск для агента без вікна (make mcp).",
-    "Running on Apple Silicon Macs (MPS), the Makefile, quieter runs, starting for an agent without a window (make mcp).",
-    "Draaien op Macs met Apple-chip (MPS), de Makefile, stillere runs, starten voor een agent zonder venster (make mcp)."
-   ]
-  },
-  {
-   "name": "Константин Щипанов",
-   "nick": "sh_kostya_v",
-   "url": "https://www.threads.com/@sh_kostya_v",
-   "what": [
-    "Збережені пошуки в лівому меню, позначки й нотатки до знахідок, гортання сторінок, назви пошуків (ідеї і код); ідеї «Нового пошуку» і кнопки «Перевірити папки».",
-    "The saved searches in the left menu, marks and notes on finds, paging through sheets, names for searches (ideas and code); the ideas of New search and of the Check folders button.",
-    "De bewaarde zoekacties in het linkermenu, markeringen en notities bij vondsten, bladeren door pagina's, namen voor zoekacties (ideeën en code); de ideeën van Nieuwe zoekactie en van de knop Mappen nakijken."
-   ]
-  },
-  {
-   "name": "petro-kiuppier",
-   "nick": "petro-kiuppier",
-   "url": "https://github.com/petro-kiuppier",
-   "what": [
-    "Знайшов і виправив збій завантаження з FamilySearch (помилка 302 на кожному кадрі). Швидший пошук на відеокарті, швидкі «Усі знахідки» і таблиця знахідок, захист від браку відеопам'яті та місця на диску.",
-    "Found and fixed the FamilySearch download failure (error 302 on every frame). A faster search on the graphics card, fast All finds and table of finds, protection from running out of card memory and disk space.",
-    "Vond en verhielp de storing bij het downloaden van FamilySearch (fout 302 bij elk beeld). Sneller zoeken op de videokaart, snelle Alle vondsten en vondstentabel, bescherming tegen te weinig videogeheugen en schijfruimte."
-   ]
-  },
-  {
-   "name": "Vladyslav Zakharchenko",
-   "nick": "vzakh",
-   "url": "https://github.com/vzakh",
-   "what": [
-    "Робота на відеокартах NVIDIA з 4 ГБ пам'яті, швидший пошук на процесорі, пошук на відеокартах Intel Arc.",
-    "NVIDIA cards with 4 GB of memory, a faster search on the processor, the search on Intel Arc graphics cards.",
-    "NVIDIA-kaarten met 4 GB geheugen, sneller zoeken op de processor, zoeken op Intel Arc-videokaarten."
-   ]
-  },
-  {
-   "name": "Дарія Возна",
-   "nick": "dariia_vozna",
-   "url": "https://www.threads.com/@dariia_vozna",
-   "what": [
-    "Патч, з якого виросли прізвища для окремої книги.",
-    "The patch that the surnames for a single book grew from.",
-    "De patch waaruit de achternamen per boek zijn ontstaan."
-   ]
-  },
-  {
-   "name": "Oleksandr Datsko",
-   "nick": "asdat",
-   "url": "https://github.com/asdat",
-   "what": [
-    "Повторний пошук нових прізвищ у тих самих сканах без повторного читання рядків (--scan-index у командному рядку).",
-    "Searching the same scans for new surnames without reading the lines again (--scan-index on the command line).",
-    "Nieuwe achternamen zoeken in dezelfde scans zonder de regels opnieuw te lezen (--scan-index op de opdrachtregel)."
-   ]
-  },
-  {
-   "name": "kshchuk",
-   "nick": "kshchuk",
-   "url": "https://github.com/kshchuk",
-   "what": [
-    "Пошук у польських і латинських книгах (ідея і код): вибір моделей, польські форми прізвищ, перевірка на галицьких документах.",
-    "Search in Polish and Latin books (the idea and the code): the choice of models, the Polish forms of surnames, the test on Galician documents.",
-    "Zoeken in Poolse en Latijnse boeken (idee en code): de keuze van de modellen, de Poolse vormen van achternamen, de test op Galicische documenten."
-   ]
-  }
- ],
- "projects": [
-  {
-   "name": "Kansallisarkisto",
-   "url": "https://huggingface.co/Kansallisarkisto",
-   "what": [
-    "Національний архів Фінляндії: базова модель читання cyrillic-large-handwritten, модель рядків rfdetr-textline-textregion-detection-2xl і конвеєр nafrec.",
-    "The National Archives of Finland: the base reading model cyrillic-large-handwritten, the line model rfdetr-textline-textregion-detection-2xl and the nafrec pipeline.",
-    "Het Nationaal Archief van Finland: het basisleesmodel cyrillic-large-handwritten, het regelmodel rfdetr-textline-textregion-detection-2xl en de nafrec-pijplijn."
-   ]
-  },
-  {
-   "name": "Achim Rabus",
-   "url": "https://github.com/achimrabus/polyscriptor",
-   "what": [
-    "Модель crnn-ctc-russian і polyscriptor, з якого взято визначення CRNN.",
-    "The crnn-ctc-russian model and polyscriptor, which the CRNN definition comes from.",
-    "Het model crnn-ctc-russian en polyscriptor, waar de CRNN-definitie vandaan komt."
-   ]
-  },
-  {
-   "name": "RF-DETR (Roboflow)",
-   "url": "https://github.com/roboflow/rf-detr",
-   "what": [
-    "Детектор, на якому побудовано пошук рядків.",
-    "The detector the line search is built on.",
-    "De detector waarop het vinden van regels is gebouwd."
-   ]
-  },
-  {
-   "name": "Kraken",
-   "url": "https://kraken.re",
-   "what": [
-    "Сегментатор рядків на ранніх етапах проєкту; за його мережею читання побудовано пошук польською.",
-    "The line segmenter of the early stages of the project; the Polish search rebuilds its reading network.",
-    "De regelsegmentatie in de vroege fasen van het project; het Poolse zoeken bouwt het leesnetwerk ervan na."
-   ]
-  },
-  {
-   "name": "McCATMuS (Alix Chagué)",
-   "url": "https://doi.org/10.5281/zenodo.13788177",
-   "what": [
-    "Модель Kraken для латинського письма XVI-XXI століть, читач пошуку польською (CC BY 4.0).",
-    "A Kraken model for Latin-script writing of the 16th-21st century, the reader of the Polish search (CC BY 4.0).",
-    "Een Kraken-model voor Latijns schrift uit de 16e-21e eeuw, de lezer van het Poolse zoeken (CC BY 4.0)."
-   ]
-  },
-  {
-   "name": "meldynamics",
-   "url": "https://huggingface.co/meldynamics/polish-metrical-htr-experimental",
-   "what": [
-    "Модель читання польських метричних книг polish-metrical-htr-experimental (Apache-2.0), основа перевірки польською.",
-    "The Polish parish-register reading model polish-metrical-htr-experimental (Apache-2.0), the base of the Polish verification.",
-    "Het leesmodel voor Poolse parochieregisters polish-metrical-htr-experimental (Apache-2.0), de basis van de Poolse controle."
-   ]
-  },
-  {
-   "name": "slawa188",
-   "url": "https://huggingface.co/slawa188/trocr-polish-latin-cursive-galicia-lora",
-   "what": [
-    "Донавчання цієї моделі на галицьких документах: trocr-polish-latin-cursive-galicia-lora (Apache-2.0).",
-    "The fine-tuning of that model on Galician documents: trocr-polish-latin-cursive-galicia-lora (Apache-2.0).",
-    "Het bijtrainen van dat model op Galicische documenten: trocr-polish-latin-cursive-galicia-lora (Apache-2.0)."
-   ]
-  },
-  {
-   "name": "YeniseiGovReports-HWR",
-   "url": "",
-   "what": [
-    "Набір рукописних рядків, використаний у донавчанні.",
-    "A set of handwritten lines used in the fine-tuning.",
-    "Een set handgeschreven regels, gebruikt bij het bijtrainen."
-   ]
-  },
-  {
-   "name": "FamilySearch",
-   "url": "https://www.familysearch.org",
-   "what": [
-    "Волонтерський індекс: джерело всієї навчальної розмітки і тестової істини.",
-    "The volunteer index: the source of all training labels and of the test truth.",
-    "De vrijwilligersindex: de bron van alle trainingslabels en van de testwaarheid."
-   ]
-  },
-  {
-   "name": "Wikimedia Commons",
-   "url": "https://commons.wikimedia.org",
-   "what": [
-    "Скани архівних книг, які викладають архіви та волонтери.",
-    "Scans of archive books, published by archives and volunteers.",
-    "Scans van archiefboeken, gepubliceerd door archieven en vrijwilligers."
-   ]
-  }
- ]
+  "_": "The Thanks tab of the program. People first, the most important contribution first; then the projects DeepHoard stands on. what: [Ukrainian, English, Dutch]. url must be https.",
+  "people": [
+    {
+      "name": "Myroslav Holyak",
+      "nick": "vbhjckfd",
+      "url": "https://github.com/vbhjckfd",
+      "what": [
+        "Запуск на Mac з чипом Apple (MPS), Makefile, тихіші прогони, запуск для агента без вікна (make mcp).",
+        "Running on Apple Silicon Macs (MPS), the Makefile, quieter runs, starting for an agent without a window (make mcp).",
+        "Draaien op Macs met Apple-chip (MPS), de Makefile, stillere runs, starten voor een agent zonder venster (make mcp).",
+        "Поддержка компьютеров Mac с чипом Apple (MPS), Makefile, уменьшение шума в журнале и запуск без окна для агента (make mcp)."
+      ]
+    },
+    {
+      "name": "Константин Щипанов",
+      "nick": "sh_kostya_v",
+      "url": "https://www.threads.com/@sh_kostya_v",
+      "what": [
+        "Збережені пошуки в лівому меню, позначки й нотатки до знахідок, гортання сторінок, назви пошуків (ідеї і код); ідеї «Нового пошуку» і кнопки «Перевірити папки».",
+        "The saved searches in the left menu, marks and notes on finds, paging through sheets, names for searches (ideas and code); the ideas of New search and of the Check folders button.",
+        "De bewaarde zoekacties in het linkermenu, markeringen en notities bij vondsten, bladeren door pagina's, namen voor zoekacties (ideeën en code); de ideeën van Nieuwe zoekactie en van de knop Mappen nakijken.",
+        "Сохранённые поиски, отметки и заметки к находкам, перелистывание страниц и названия поисков. Идеи нового поиска и проверки папок."
+      ]
+    },
+    {
+      "name": "petro-kiuppier",
+      "nick": "petro-kiuppier",
+      "url": "https://github.com/petro-kiuppier",
+      "what": [
+        "Знайшов і виправив збій завантаження з FamilySearch (помилка 302 на кожному кадрі). Швидший пошук на відеокарті, швидкі «Усі знахідки» і таблиця знахідок, захист від браку відеопам'яті та місця на диску.",
+        "Found and fixed the FamilySearch download failure (error 302 on every frame). A faster search on the graphics card, fast All finds and table of finds, protection from running out of card memory and disk space.",
+        "Vond en verhielp de storing bij het downloaden van FamilySearch (fout 302 bij elk beeld). Sneller zoeken op de videokaart, snelle Alle vondsten en vondstentabel, bescherming tegen te weinig videogeheugen en schijfruimte.",
+        "Исправление ошибки 302 при загрузке из FamilySearch. Ускорение поиска на видеокарте, просмотра находок и таблицы. Защита от нехватки видеопамяти и места на диске."
+      ]
+    },
+    {
+      "name": "Vladyslav Zakharchenko",
+      "nick": "vzakh",
+      "url": "https://github.com/vzakh",
+      "what": [
+        "Робота на відеокартах NVIDIA з 4 ГБ пам'яті, швидший пошук на процесорі, пошук на відеокартах Intel Arc.",
+        "NVIDIA cards with 4 GB of memory, a faster search on the processor, the search on Intel Arc graphics cards.",
+        "NVIDIA-kaarten met 4 GB geheugen, sneller zoeken op de processor, zoeken op Intel Arc-videokaarten.",
+        "Поддержка видеокарт NVIDIA с 4 ГБ памяти и Intel Arc, ускорение поиска на процессоре."
+      ]
+    },
+    {
+      "name": "Дарія Возна",
+      "nick": "dariia_vozna",
+      "url": "https://www.threads.com/@dariia_vozna",
+      "what": [
+        "Патч, з якого виросли прізвища для окремої книги.",
+        "The patch that the surnames for a single book grew from.",
+        "De patch waaruit de achternamen per boek zijn ontstaan.",
+        "Исходное изменение, позволившее задавать фамилии для отдельных книг."
+      ]
+    },
+    {
+      "name": "Oleksandr Datsko",
+      "nick": "asdat",
+      "url": "https://github.com/asdat",
+      "what": [
+        "Повторний пошук нових прізвищ у тих самих сканах без повторного читання рядків (--scan-index у командному рядку).",
+        "Searching the same scans for new surnames without reading the lines again (--scan-index on the command line).",
+        "Nieuwe achternamen zoeken in dezelfde scans zonder de regels opnieuw te lezen (--scan-index op de opdrachtregel).",
+        "Поиск новых фамилий на прежних сканах без повторного распознавания строк (--scan-index в командной строке)."
+      ]
+    },
+    {
+      "name": "kshchuk",
+      "nick": "kshchuk",
+      "url": "https://github.com/kshchuk",
+      "what": [
+        "Пошук у польських і латинських книгах (ідея і код): вибір моделей, польські форми прізвищ, перевірка на галицьких документах.",
+        "Search in Polish and Latin books (the idea and the code): the choice of models, the Polish forms of surnames, the test on Galician documents.",
+        "Zoeken in Poolse en Latijnse boeken (idee en code): de keuze van de modellen, de Poolse vormen van achternamen, de test op Galicische documenten.",
+        "Идея и реализация поиска на польском и латыни, подбор моделей, польские формы фамилий и проверка на документах из Галиции."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Kansallisarkisto",
+      "url": "https://huggingface.co/Kansallisarkisto",
+      "what": [
+        "Національний архів Фінляндії: базова модель читання cyrillic-large-handwritten, модель рядків rfdetr-textline-textregion-detection-2xl і конвеєр nafrec.",
+        "The National Archives of Finland: the base reading model cyrillic-large-handwritten, the line model rfdetr-textline-textregion-detection-2xl and the nafrec pipeline.",
+        "Het Nationaal Archief van Finland: het basisleesmodel cyrillic-large-handwritten, het regelmodel rfdetr-textline-textregion-detection-2xl en de nafrec-pijplijn.",
+        "Национальный архив Финляндии. Базовая модель cyrillic-large-handwritten, модель выделения строк rfdetr-textline-textregion-detection-2xl и средства обработки nafrec."
+      ]
+    },
+    {
+      "name": "Achim Rabus",
+      "url": "https://github.com/achimrabus/polyscriptor",
+      "what": [
+        "Модель crnn-ctc-russian і polyscriptor, з якого взято визначення CRNN.",
+        "The crnn-ctc-russian model and polyscriptor, which the CRNN definition comes from.",
+        "Het model crnn-ctc-russian en polyscriptor, waar de CRNN-definitie vandaan komt.",
+        "Модель crnn-ctc-russian и проект polyscriptor, откуда взята архитектура CRNN."
+      ]
+    },
+    {
+      "name": "RF-DETR (Roboflow)",
+      "url": "https://github.com/roboflow/rf-detr",
+      "what": [
+        "Детектор, на якому побудовано пошук рядків.",
+        "The detector the line search is built on.",
+        "De detector waarop het vinden van regels is gebouwd.",
+        "Детектор, который используется для поиска строк."
+      ]
+    },
+    {
+      "name": "Kraken",
+      "url": "https://kraken.re",
+      "what": [
+        "Сегментатор рядків на ранніх етапах проєкту; за його мережею читання побудовано пошук польською.",
+        "The line segmenter of the early stages of the project; the Polish search rebuilds its reading network.",
+        "De regelsegmentatie in de vroege fasen van het project; het Poolse zoeken bouwt het leesnetwerk ervan na.",
+        "Выделение строк на ранних этапах проекта. Для польского поиска воссоздана сеть распознавания этой системы."
+      ]
+    },
+    {
+      "name": "McCATMuS (Alix Chagué)",
+      "url": "https://doi.org/10.5281/zenodo.13788177",
+      "what": [
+        "Модель Kraken для латинського письма XVI-XXI століть, читач пошуку польською (CC BY 4.0).",
+        "A Kraken model for Latin-script writing of the 16th-21st century, the reader of the Polish search (CC BY 4.0).",
+        "Een Kraken-model voor Latijns schrift uit de 16e-21e eeuw, de lezer van het Poolse zoeken (CC BY 4.0).",
+        "Модель Kraken для рукописей XVI–XXI веков на латинице. Используется в польском поиске (CC BY 4.0)."
+      ]
+    },
+    {
+      "name": "meldynamics",
+      "url": "https://huggingface.co/meldynamics/polish-metrical-htr-experimental",
+      "what": [
+        "Модель читання польських метричних книг polish-metrical-htr-experimental (Apache-2.0), основа перевірки польською.",
+        "The Polish parish-register reading model polish-metrical-htr-experimental (Apache-2.0), the base of the Polish verification.",
+        "Het leesmodel voor Poolse parochieregisters polish-metrical-htr-experimental (Apache-2.0), de basis van de Poolse controle.",
+        "Модель распознавания польских метрических книг polish-metrical-htr-experimental (Apache-2.0) для проверки совпадений."
+      ]
+    },
+    {
+      "name": "slawa188",
+      "url": "https://huggingface.co/slawa188/trocr-polish-latin-cursive-galicia-lora",
+      "what": [
+        "Донавчання цієї моделі на галицьких документах: trocr-polish-latin-cursive-galicia-lora (Apache-2.0).",
+        "The fine-tuning of that model on Galician documents: trocr-polish-latin-cursive-galicia-lora (Apache-2.0).",
+        "Het bijtrainen van dat model op Galicische documenten: trocr-polish-latin-cursive-galicia-lora (Apache-2.0).",
+        "Дообучение этой модели на документах из Галиции — trocr-polish-latin-cursive-galicia-lora (Apache-2.0)."
+      ]
+    },
+    {
+      "name": "YeniseiGovReports-HWR",
+      "url": "",
+      "what": [
+        "Набір рукописних рядків, використаний у донавчанні.",
+        "A set of handwritten lines used in the fine-tuning.",
+        "Een set handgeschreven regels, gebruikt bij het bijtrainen.",
+        "Набор рукописных строк для дообучения модели."
+      ]
+    },
+    {
+      "name": "FamilySearch",
+      "url": "https://www.familysearch.org",
+      "what": [
+        "Волонтерський індекс: джерело всієї навчальної розмітки і тестової істини.",
+        "The volunteer index: the source of all training labels and of the test truth.",
+        "De vrijwilligersindex: de bron van alle trainingslabels en van de testwaarheid.",
+        "Волонтёрский указатель, из которого взята разметка для обучения и проверки моделей."
+      ]
+    },
+    {
+      "name": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org",
+      "what": [
+        "Скани архівних книг, які викладають архіви та волонтери.",
+        "Scans of archive books, published by archives and volunteers.",
+        "Scans van archiefboeken, gepubliceerd door archieven en vrijwilligers.",
+        "Сканы книг, опубликованные архивами и волонтёрами."
+      ]
+    }
+  ]
 }

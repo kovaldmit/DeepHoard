@@ -3313,7 +3313,7 @@ _PK = ""
 USED: set[str] = set()
 NOTICE = ("<!doctype html><meta charset=utf-8><title>DeepHoard</title><body style='font:16px system-ui;margin:15vh auto;"
           "max-width:30em;text-align:center;color:#333'><p>Відкрийте DeepHoard з його ярлика.</p>"
-          "<p>Open DeepHoard from its shortcut.</p><p>Open DeepHoard via de snelkoppeling.</p>")
+          "<p>Open DeepHoard from its shortcut.</p><p>Open DeepHoard via de snelkoppeling.</p><p>Откройте DeepHoard с помощью ярлыка.</p>")
 
 
 def page_key() -> str:

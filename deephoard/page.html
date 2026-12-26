@@ -347,7 +347,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
 
   <!-- first run: language, what the program is -->
   <section id="vLang" hidden>
-    <h1>Мова / Language / Taal</h1>
+    <h1>Мова / Language / Taal / Язык</h1>
     <div class="langs sect" id="wzLang" style="margin-top:26px">
       <button class="choice" data-lang="uk">Українська</button>
       <button class="choice" data-lang="en">English</button>
@@ -1850,6 +1850,24 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   // the text for an agent is English in every language of the page: agents follow it best; it asks the agent to
   // answer the person in the language of the page
   function promptText(url) {
+    if (LANGS[LANG] === 'ru') return [
+      'Управляй DeepHoard на моём компьютере. Программа ищет фамилии в рукописных метрических книгах.',
+      'Локальный адрес MCP (HTTP) — ' + url,
+      'Адрес содержит секретный ключ. Не публикуй его. Сервер работает, пока открыт DeepHoard.',
+      'Если сервер уже подключён, используй его. Для подключения в Claude Code выполни',
+      'claude mcp add --transport http deephoard ' + url,
+      'Можно отправлять JSON-RPC 2.0 через HTTP POST с Content-Type application/json на тот же адрес. У сервера нет сеансов и потоковых ответов.',
+      '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
+      '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"status","arguments":{}}}',
+      'Проверь доступные инструменты через tools/list. При isError прочитай описание ошибки.',
+      'Начни со status и расскажи о книгах, фамилиях, ходе поиска и ошибках. Отвечай по-русски.',
+      'Для set_surnames используй по одному слову в мужском роде, кириллицей или латиницей при tab = latin. Новые фамилии запускают повторную проверку книг.',
+      'Для местных сканов используй list_folder и add_folder. Для Викисклада доступны find_wikimedia, list_wikimedia и add_wikimedia.',
+      'Для плёнок используй check_familysearch и add_familysearch. Только я могу войти в FamilySearch и принять риск.',
+      'Очередью управляют move, stop, resume и set_power. Удалять через remove можно только по моей просьбе.',
+      'Проверяй status время от времени. Поиск может длиться несколько часов.',
+      'Через get_finds получи строки и страницы. Каждую находку проверь по изображению. Отделяй предположения от фактов. Не выдумывай имена, даты и родственные связи.'
+    ].join('\n');
     return ['You operate DeepHoard, a program running on my computer. It finds surnames in scans of handwritten parish registers (old Russian-language Cyrillic handwriting) and shows the lines where a surname may be written.',
       '',
       'Its MCP server (HTTP, this computer only): ' + url,
