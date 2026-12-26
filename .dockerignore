@@ -10,3 +10,5 @@ films
 .venv*
 app.log
 **/__pycache__
+
+installation
