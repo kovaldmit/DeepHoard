@@ -114,6 +114,38 @@ class Checks(unittest.TestCase):
             self.assertEqual(OV.outside_rows(Path(tmp), "Корко", set(), {"": (1.5, 0.5)}, mark), [])
 
 
+class Notices(unittest.TestCase):
+    def run_through(self, *looks):
+        n = OV.Notices()
+        for t, look in enumerate(looks):
+            n.look([(k, k.upper(), s) for k, s in look.items()], t)
+        return [{k: v for k, v in x.items() if k != "id"} for x in n.list], n
+
+    def test_end_and_error(self):
+        said, n = self.run_through({"a": "running", "b": "queued"}, {"a": "done", "b": "running"}, {"a": "done", "b": "error"},
+                                   {"a": "done", "b": "error"}, {"a": "done", "b": "error"})
+        self.assertEqual(said, [{"kind": "error", "name": "B"}, {"kind": "end", "done": 1, "failed": 1}])
+        self.assertLess(n.list[0]["id"], n.list[1]["id"])
+
+    def test_start_of_the_program_is_no_news(self):
+        self.assertEqual(self.run_through(*[{"a": "done", "b": "error"}] * 4)[0], [])
+
+    def test_a_gap_between_two_books_is_not_the_end(self):
+        said = self.run_through({"a": "running"}, {"a": "done"}, {"a": "done", "b": "running"}, {"a": "done", "b": "done"}, {"a": "done", "b": "done"})[0]
+        self.assertEqual(said, [{"kind": "end", "done": 2, "failed": 0}])
+
+    def test_stopped_by_the_person(self):
+        self.assertEqual(self.run_through({"a": "running"}, *[{"a": "stopped"}] * 3)[0], [])
+
+    def test_a_book_faster_than_the_looks_and_a_second_queue(self):
+        said = self.run_through({}, *[{"a": "done"}] * 3, {"a": "running"}, *[{"a": "done"}] * 3)[0]
+        self.assertEqual(said, [{"kind": "end", "done": 1, "failed": 0}] * 2)
+
+    def test_read_again_after_an_error(self):
+        said = self.run_through({"a": "running"}, {"a": "error"}, {"a": "running"}, *[{"a": "done"}] * 2)[0]
+        self.assertEqual(said[-1], {"kind": "end", "done": 1, "failed": 0})
+
+
 class Surnames(unittest.TestCase):
     def test_one_word_two_surnames(self):
         d = OV.surnames([find("Станкевич", 3, (100, 200)), find("Маркевич", 0.5, (105, 210)), find("Корко", 2, (400, 500))], ["Лотко"])

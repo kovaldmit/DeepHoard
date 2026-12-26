@@ -1051,6 +1051,22 @@ def gpu_state() -> dict:
     return SENSORS.state(DEVICE.state()["choice"] == "cpu")
 
 
+NOTICES = OV.Notices()
+
+
+def watch_books() -> None:
+    while True:
+        try:
+            with LOCK:
+                has_job = {j.get("book") for j in JOBS.jobs.values()}
+                books = [(j["id"], j["name"], j["status"]) for j in JOBS.jobs.values()]
+                books += [(b["id"], b.get("name") or "", b["status"]) for b in BOOKS.items.values() if b["id"] not in has_job]
+            NOTICES.look(books + [(x["key"], x["name"], x["status"]) for x in OV.outside(OUT, time.time())], time.time())
+        except Exception:  # noqa: BLE001  a file being written: the next look sees it
+            pass
+        time.sleep(5)
+
+
 def searching() -> bool:
     """A book is being searched, by the program or by a queue outside it."""
     with LOCK:
@@ -3949,7 +3965,7 @@ class Handler(BaseHTTPRequestHandler):
                                 "contact": config.CONTACT, "author": "Денис Градов", "fs": BOOKS.fs_state(),
                                 "fs_risk": SETTINGS.get("fs_risk") is True, "lang": SETTINGS.get("lang", "uk"), "theme": SETTINGS.get("theme", "auto"), "found": found(), "intro": SETTINGS.get("intro") is True, "lean": SETTINGS.get("lean") is True,
                                 "mcp": mcp_state(), "books_dir": str(BOOKS_DIR), "finds_file": str(FINDS),
-                                "hold": held(), "folders": len(folders()), "update": UPDATE.state()})
+                                "hold": held(), "notices": NOTICES.list[:], "folders": len(folders()), "update": UPDATE.state()})
             if u.path == "/api/book":
                 return self.js(book_info(q.get("id", "")))
             if u.path == "/api/credits":
@@ -4379,6 +4395,7 @@ def main() -> None:
                                                    for j in JOBS.jobs.values() if not j.get("book") and not j.get("pdf")))[-200:])
     threading.Thread(target=UPDATE.auto, daemon=True).start()
     threading.Thread(target=SENSORS.watch, args=(searching,), daemon=True).start()
+    threading.Thread(target=watch_books, daemon=True).start()
     threading.Timer(6, late_files).start()
     atexit.register(stop_all)
     DEVICE.probe_async()

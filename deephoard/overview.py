@@ -329,3 +329,48 @@ def surnames(rows: list[dict], names: list[str]) -> dict:
         res.append({**s, "books": len(s["books"]), "rivals": sorted(won, key=lambda q: -won[q])[:3]})
     res.sort(key=lambda s: (-s["sure"], -s["maybe"], s["q"].lower()))
     return {"words": words, "rows": res}
+
+
+class Notices:
+    """What the person is told about: a book that ended with an error, and the end of the queue. Fed with the books and
+    their statuses from time to time; the first look only learns how things are."""
+    KEPT = 20
+    ON = ("running", "stopping", "queued")
+
+    def __init__(self):
+        self.was: dict[str, str] | None = None
+        self.list: list[dict] = []
+        self.busy, self.idle, self.done, self.failed = False, 0, set(), set()
+
+    def add(self, now: float, **kw) -> None:
+        # the id is a time: it grows also over a restart of the program, and the page remembers the last one it told
+        self.list.append({"id": max(int(now * 1000), self.list[-1]["id"] + 1 if self.list else 0), **kw})
+        del self.list[:-self.KEPT]
+
+    def look(self, books: list[tuple[str, str, str]], now: float) -> None:
+        """books: (key, name, status)."""
+        st, old = {k: s for k, _, s in books}, self.was
+        self.was = st
+        on = any(s in self.ON for s in st.values())
+        if old is None:
+            self.busy = on
+            return
+        for k, name, s in books:
+            if s == old.get(k):
+                continue
+            if s in self.ON:                          # read again: its earlier end no longer counts
+                self.done.discard(k)
+                self.failed.discard(k)
+            elif s == "done":
+                self.done.add(k)
+            elif s == "error":
+                self.failed.add(k)
+                self.add(now, kind="error", name=name)
+        if on or self.done or self.failed:
+            self.busy = True
+        # twice in a row: between a download and its search, or two batches, nothing may be waiting for a moment
+        self.idle = 0 if on else self.idle + 1
+        if self.busy and self.idle >= 2:
+            if self.done or self.failed:              # everything stopped by the person is no news
+                self.add(now, kind="end", done=len(self.done), failed=len(self.failed))
+            self.busy, self.done, self.failed = False, set(), set()

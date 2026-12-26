@@ -494,6 +494,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     <div class="sect"><p class="label" data-t="dev_label"></p><div id="seDev"></div></div>
     <div class="sect"><p class="label" data-t="se_pow"></p><div class="seg" id="sePow"></div><p class="small muted" id="sePowT" style="margin-top:8px"></p></div>
     <div class="sect"><p class="label" data-t="se_lean_l"></p><div class="head"><label class="switch"><input type="checkbox" id="seLean"><i></i></label><span data-t="se_lean"></span><span class="hint" tabindex="0">?<span class="tip" data-t="se_lean_t"></span></span></div></div>
+    <div class="sect"><p class="label" data-t="nt_l"></p><div class="head"><label class="switch"><input type="checkbox" id="seNote"><i></i></label><span data-t="nt_on"></span><span class="hint" tabindex="0">?<span class="tip" data-t="nt_tip"></span></span></div><p class="small muted" id="seNoteT" style="margin-top:8px"></p><div style="margin-top:10px"><button class="btn sm" id="seNoteTry" data-t="nt_try" hidden></button></div></div>
     <div class="sect"><p class="label">FamilySearch</p><div class="line" id="seFs" style="margin-top:0"></div></div>
     <div class="sect"><p class="label" data-t="up_l"></p><div id="seUp"></div></div>
     <div class="sect"><p class="label" data-t="se_about_l"></p>
@@ -661,6 +662,16 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     ov_scans: ['Прочитано сканів', 'Scans read', 'Scans gelezen', "Прочитано сканов"],
     ov_shelf: ['Книги за парафіями та роками', 'Books by parish and year', 'Boeken per parochie en jaar', "Книги по приходам и годам"],
     ov_shelf_tip: ['Рік береться з назви книги, парафію вказуєте ви. Щоб змінити їх, натисніть на назву книги. Книги без парафії та року стоять у кінці.', 'The year is taken from the name of the book, the parish is given by you. To change them, click the name of the book. Books with no parish or year stand at the end.', 'Het jaar komt uit de naam van het boek, de parochie geeft u op. Klik op de naam van het boek om ze te wijzigen. Boeken zonder parochie of jaar staan achteraan.', "Год берётся из названия книги, приход указываете вы. Чтобы изменить их, нажмите на название книги. Книги без прихода и года стоят в конце."],
+    nt_l: ['Сповіщення', 'Notifications', 'Meldingen', "Уведомления"],
+    nt_on: ['Повідомляти про кінець черги та помилки', 'Tell me when the queue ends and about errors', 'Meld het einde van de wachtrij en fouten', "Сообщать об окончании очереди и ошибках"],
+    nt_tip: ['Сповіщення показує цей браузер на цьому комп\'ютері. Нікуди в інтернет нічого не надсилається. Вкладка з програмою має бути відкрита, її можна згорнути. Якщо вона була закрита, сповіщення з\'явиться, коли ви її відкриєте.', 'This browser shows the notifications on this computer. Nothing is sent to the internet. The tab with the program must be open, it may be minimised. If it was closed, the notification appears when you open it.', 'Deze browser toont de meldingen op deze computer. Er gaat niets naar het internet. Het tabblad met het programma moet open zijn, het mag geminimaliseerd zijn. Was het gesloten, dan verschijnt de melding zodra u het opent.', "Уведомления показывает этот браузер на этом компьютере. В интернет ничего не отправляется. Вкладка с программой должна быть открыта, её можно свернуть. Если она была закрыта, уведомление появится, когда вы её откроете."],
+    nt_denied: ['Браузер заборонив сповіщення для цієї сторінки. Дозвольте їх у налаштуваннях сайту: значок ліворуч від адреси.', 'The browser blocked notifications for this page. Allow them in the site settings: the icon to the left of the address.', 'De browser blokkeert meldingen voor deze pagina. Sta ze toe in de site-instellingen: het pictogram links van het adres.', "Браузер запретил уведомления для этой страницы. Разрешите их в настройках сайта: значок слева от адреса."],
+    nt_no: ['Цей браузер не показує сповіщень.', 'This browser cannot show notifications.', 'Deze browser kan geen meldingen tonen.', "Этот браузер не показывает уведомления."],
+    nt_try: ['Показати пробне', 'Show a test one', 'Testmelding tonen', "Показать пробное"],
+    nt_test: ['Сповіщення працюють.', 'Notifications work.', 'Meldingen werken.', "Уведомления работают."],
+    nt_end: ['Чергу закінчено', 'The queue is finished', 'De wachtrij is klaar', "Очередь закончена"],
+    nt_end_t: ['Прочитано книг: {0}, з помилкою: {1}', 'Books read: {0}, with an error: {1}', 'Boeken gelezen: {0}, met een fout: {1}', "Прочитано книг: {0}, с ошибкой: {1}"],
+    nt_err: ['Помилка в книзі', 'An error in a book', 'Fout in een boek', "Ошибка в книге"],
     gp_h: ['Відеокарта', 'Graphics card', 'Videokaart', "Видеокарта"],
     gp_temp: ['Температура', 'Temperature', 'Temperatuur', "Температура"],
     gp_load: ['Завантаження', 'Load', 'Belasting', "Загрузка"],
@@ -2258,8 +2269,38 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   }
 
   // ------------------------------------------------------------ settings, links, quit
+  // notifications of the browser: the choice and the last one shown are kept in this browser, for all its tabs together
+  function kept(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function noteState() { return !('Notification' in window) ? 'no' : Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' && kept('dhNote') === '1' ? 'on' : 'off'; }
+  function note(title, text, tag) {
+    try {
+      var n = new Notification(title, { body: text, tag: tag, icon: '/icon.png' });
+      n.onclick = function () { window.focus(); if (!forced()) { show('over'); renderOver(); } n.close(); };
+    } catch (e) {}
+  }
+  function tellNotices() {
+    var l = S.notices || [], top = l.length ? l[l.length - 1].id : 0, was = kept('dhNoteId');
+    if (noteState() !== 'on') { if (top) kept('dhNoteId', top); return; }          // switched on later: old news is not told
+    if (!top || +was >= top) return;
+    kept('dhNoteId', top);                            // before showing: another tab must not tell the same
+    l.filter(function (x) { return x.id > +(was || 0); }).forEach(function (x) {
+      if (x.kind === 'end') note(T('nt_end'), T('nt_end_t', nf.format(x.done), nf.format(x.failed)), 'dh' + x.id);
+      else note(T('nt_err'), x.name, 'dh' + x.id);
+    });
+  }
+  function renderNote() {
+    var s = noteState();
+    $('seNote').checked = s === 'on'; $('seNote').disabled = s === 'no' || s === 'denied'; $('seNote').setAttribute('aria-label', T('nt_on'));
+    $('seNoteT').textContent = s === 'no' ? T('nt_no') : s === 'denied' ? T('nt_denied') : ''; $('seNoteTry').hidden = s !== 'on';
+  }
+  $('seNote').onchange = function () {
+    var on = this.checked;
+    if (!on) { kept('dhNote', '0'); return renderNote(); }
+    Promise.resolve(Notification.requestPermission()).then(function (p) { kept('dhNote', p === 'granted' ? '1' : '0'); renderNote(); });
+  };
+  $('seNoteTry').onclick = function () { note('DeepHoard', T('nt_test'), 'dhtest'); };
   $('seLean').onchange = function () { api('/api/lean', { on: this.checked }).then(pull).catch(oops); };
-  function renderSet() { $('seLean').checked = S.lean; $('seLean').setAttribute('aria-label', T('se_lean')); put('seDev', devHtml()); put('sePow', powHtml()); $('sePowT').textContent = powText(); put('seFs', S.fs === 'out' ? '<button class="btn sm" data-fs="paste">' + T('fs_in') + '</button>' : fsHtml()); put('seUp', upHtml()); }
+  function renderSet() { renderNote(); $('seLean').checked = S.lean; $('seLean').setAttribute('aria-label', T('se_lean')); put('seDev', devHtml()); put('sePow', powHtml()); $('sePowT').textContent = powText(); put('seFs', S.fs === 'out' ? '<button class="btn sm" data-fs="paste">' + T('fs_in') + '</button>' : fsHtml()); put('seUp', upHtml()); }
   $('sePow').onclick = powClick;
   $('seLang').onclick = function (e) { var b = e.target.closest('[data-lang]'); if (b) api('/api/lang', { lang: b.dataset.lang }).then(pull); };
   $('seTheme').onclick = function (e) { var b = e.target.closest('[data-theme-v]'); if (b) { setTheme(b.dataset.themeV); api('/api/theme', { theme: b.dataset.themeV }).then(pull, oops); } };
@@ -2333,7 +2374,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       S = d; lost = 0;
       if (S.install.notice && !$('dAsk').open) { api('/api/install/seen', {}); ask(T('dev_arc_fail_h'), T('dev_arc_fail'), T('ok')); }
       if (!UPD) $('off').hidden = true;
-      render();
+      render(); tellNotices();
     }).catch(function () {
       if (UPD && Date.now() - UPD < 120000) return;                                   // it is restarting
       if (++lost >= 3 && !off) { UPD = 0; $('offH').textContent = T('off_h'); $('offT').textContent = T('off_lost'); $('off').hidden = false; }
