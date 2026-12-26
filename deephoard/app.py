@@ -3814,7 +3814,7 @@ class Handler(BaseHTTPRequestHandler):
                 reorder([str(x) for x in (d.get("ids") or [])])
                 return self.js({"ok": True})
             if self.path == "/api/lang":
-                if d.get("lang") not in ("uk", "en", "nl"):
+                if d.get("lang") not in ("uk", "en", "nl", "ru"):
                     raise ValueError("unknown language")
                 SETTINGS.set("lang", d["lang"])
                 return self.js({"ok": True})
