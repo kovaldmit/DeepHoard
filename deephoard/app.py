@@ -3085,7 +3085,7 @@ def overview_finds(flt: dict) -> dict:
 def review(flt: dict) -> dict:
     """The finds to check over all books the filter of the overview leaves (?book= only one): the counts per surname,
     or with ?q= the lines of that surname, best first."""
-    thr = {k: tuple(float(weights_of(bool(k))[t]) for t in ("threshold_2pct", "threshold_5pct")) for k in ("", "pl")}
+    thr = thresholds()
     if "q" not in flt:
         name = next((x["name"] for x in overview_pick(overview_items(), flt)), "") if flt.get("book") else ""
         return {"id": "", "name": name, "thr2": thr[""][0], "thr5": thr[""][1],
@@ -3094,17 +3094,22 @@ def review(flt: dict) -> dict:
     return {"rows": review_rows(flt["q"], {x["key"] for x in overview_pick(overview_items(), flt)}, thr, 400)[:1000]}
 
 
-def review_rows(q: str, keys: set[str], thr: dict[str, tuple], limit: int) -> list[dict]:
-    """The lines of one surname in these books, best first; `limit`: the most lines of one book of the program."""
+def review_rows(q: str | None, keys: set[str], thr: dict[str, tuple], limit: int) -> list[dict]:
+    """The lines of one surname (None: of all) in these books, best first; `limit`: the most lines of one surname in one
+    book of the program."""
     with LOCK:
         jobs = [j for j in JOBS.jobs.values() if j["id"] in keys]
     rows = OV.outside_rows(OUT, q, keys, thr, get_mark)
     for j in jobs:
-        own = next((x for x in j["queries"] if x.lower() == q.lower()), None)
-        if own:
-            t = thr["pl" if j.get("lang") else ""]
+        t = thr["pl" if j.get("lang") else ""]
+        for own in (x for x in j["queries"] if q is None or x.lower() == q.lower()):
             rows += [{**r, "q": own, "job": j["id"], "src": j["id"], "book": j["name"], "thr2": t[0], "thr5": t[1]} for r in JOBS.rows(j["id"], own, limit)]
     return sorted(rows, key=lambda r: -r["score"])
+
+
+def thresholds() -> dict[str, tuple[float, float]]:
+    """(sure, maybe) per kind of book."""
+    return {k: tuple(float(weights_of(bool(k))[t]) for t in ("threshold_2pct", "threshold_5pct")) for k in ("", "pl")}
 
 
 CHECKED_HEAD = (["Позначка", "Прізвище", "Парафія", "Рік", "Книга", "Кадр", "Сторінка", "Прочитаний рядок", "Нотатка", "Перевірено", "Оцінка", "Оригінал"],
@@ -3118,7 +3123,7 @@ CHECKED_MARK = ({"yes": "підтверджено", "doubt": "сумнівно"}
 def checked_csv(flt: dict) -> bytes:
     """The finds the person confirmed or doubts, over the books the filter of the overview leaves, as a table."""
     lang = int(flt["lang"]) if flt.get("lang") in ("0", "1", "2", "3") else 1
-    thr = {k: tuple(float(weights_of(bool(k))[t]) for t in ("threshold_2pct", "threshold_5pct")) for k in ("", "pl")}
+    thr = thresholds()
     items = {x["key"]: x for x in overview_pick(overview_items(), flt)}
     with LOCK:
         names = sorted({k.split("|", 2)[1] for k, m in load_marks().items() if m.get("status") in ("yes", "doubt")})
@@ -3234,6 +3239,11 @@ def _obj(props: dict, req: list | None = None) -> dict:
 
 
 _ID = {"type": "string", "description": "id of a list entry, from status"}
+_PICK = {"parish": {"type": "string", "description": "one parish, as overview gives it; an empty string: books with no parish"},
+         "year_from": {"type": "integer"}, "year_to": {"type": "integer"},
+         "undated": {"type": "boolean", "description": "false leaves out books with no known year (they are kept by default)"},
+         "book": {"type": "string", "description": "`book` of one book, from overview; the other filters are then not used"}}
+CHECKS = {"unchecked": "", "confirmed": "yes", "doubtful": "doubt", "rejected": "no"}
 MCP_TOOLS = [
     {"name": "status", "description": "The whole picture: the surnames searched for, the list of books in the order they run "
      "(id, name, source, status, phase download/search, percent, frames, finds, seconds left, error), power level, "
@@ -3281,6 +3291,17 @@ MCP_TOOLS = [
      "model read it, the files of the line crop and of the whole page - open the images to verify, the reading is only "
      "a hint - and original_url, the frame on FamilySearch or Wikimedia ('' for scans from a folder). With `id`, one book; without it, all books. Without `surname`, the counts per surname.",
      "inputSchema": _obj({"id": _ID, "surname": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}})},
+    {"name": "overview", "description": "All books of all searches together, also those read by queues outside the program (get_finds "
+     "does not see them): progress, the parishes, the books with parish and years, and per surname how many finds are sure, "
+     "maybe, confirmed, doubtful, rejected and unchecked. better_as_another: finds at a word where another surname fits "
+     "more. The filters narrow everything but `parishes`.", "inputSchema": _obj(_PICK)},
+    {"name": "review_finds", "description": "Finds of all books of all searches, best first, chosen by parish, years, book, surname and "
+     "by what the person said about them (check): each with level, score, parish, year, the line as the model read it, the "
+     "person's note, the history of checks, crop_file, page_file and original_url ('' when unknown). `total` counts all that "
+     "match; take the next ones with `offset`. Read only: the marks are made by the person in the program.",
+     "inputSchema": _obj({**_PICK, "surname": {"type": "string"},
+                          "check": {"type": "string", "enum": ["unchecked", "confirmed", "doubtful", "rejected"]},
+                          "limit": {"type": "integer", "minimum": 1, "maximum": 200}, "offset": {"type": "integer", "minimum": 0}})},
     {"name": "set_power", "description": "How much of the computer the search takes: auto (half while the person is at the "
      "computer, all when away), low, half, max, pause.",
      "inputSchema": _obj({"level": {"type": "string", "enum": ["auto", "low", "half", "max", "pause"]}}, ["level"])},
@@ -3291,7 +3312,59 @@ MCP_ABOUT = ("DeepHoard finds handwritten surnames in scanned pre-revolutionary 
              "status; then get_finds and verify every find on the image yourself. A find is a candidate line, not a proven "
              "record. Signing in to FamilySearch and accepting its risk are done only by the person, in the program. Polish and "
              "Latin books have a tab of their own: the person opens it in the program, then the surnames, the added books and "
-             "the finds are those of that tab (status: tab = latin; latin_ready says whether it can search here).")
+             "the finds are those of that tab (status: tab = latin; latin_ready says whether it can search here). "
+             "overview and review_finds look over all searches at once and by parish, year and check.")
+
+
+def mcp_filter(a: dict) -> dict:
+    """The filter of the overview from the arguments of an agent."""
+    q = {"undated": "0" if a.get("undated") is False else "1"}
+    for k, to in (("year_from", "from"), ("year_to", "to")):
+        if a.get(k) is not None:
+            if isinstance(a[k], bool) or not isinstance(a[k], int) or not 1000 <= a[k] <= 2100:
+                raise ValueError(f"{k} must be a year of four digits")
+            q[to] = str(a[k])
+    if a.get("parish") is not None:
+        q["place"] = str(a["parish"]).strip()
+    if a.get("book"):
+        q["book"] = str(a["book"])
+        if not overview_pick(overview_items(), q):
+            raise ValueError("no such book: take `book` from overview")
+    return q
+
+
+def mcp_overview(a: dict) -> dict:
+    q = mcp_filter(a)
+    d = overview_state(q)
+    return {"books_shown": d["books"]["all"], "books_all": d["of"], "books_by_status": {k: v for k, v in d["books"].items() if k != "all"},
+            "pages": d["pages"], "pages_read": d["read"], "percent": d["pct"], "seconds_left": d["eta_s"], "errors": d["errors"],
+            "parishes": [{"parish": p, "books": n} for p, n in d["places"]],
+            "books": [{"book": b["key"], "name": b["name"], "parish": s["place"], "year": b["year"], "status": b["status"],
+                       "pages": b["total"], "pages_read": b["read"]} for s in d["shelves"] for b in s["books"]],
+            "surnames": [{"surname": r["q"], "sure": r["sure"], "maybe": r["maybe"], "confirmed": r["yes"], "doubtful": r["doubt"],
+                          "rejected": r["no"], "unchecked": r["sure"] + r["maybe"] - r["yes"] - r["doubt"], "books": r["books"],
+                          "better_as_another": r["rival"], "the_other": r["rivals"]} for r in overview_finds(q)["rows"]]}
+
+
+def mcp_review(a: dict) -> dict:
+    if a.get("check") is not None and a["check"] not in CHECKS:
+        raise ValueError("check: one of " + ", ".join(CHECKS))
+    items = {x["key"]: x for x in overview_pick(overview_items(), mcp_filter(a))}
+    rows = [r for r in review_rows(str(a["surname"]) if a.get("surname") else None, set(items), thresholds(), 400)
+            if (r["score"] >= r["thr5"] or r["mark_st"]) and (a.get("check") is None or r["mark_st"] == CHECKS[a["check"]])]
+    at, n = max(0, int(a.get("offset") or 0)), min(200, max(1, int(a.get("limit") or 30)))
+    said, res = {v: k for k, v in CHECKS.items()}, []
+    for r in rows[at:at + n]:
+        crop = JOBS.image(r["job"], "crop", r["crop"]) if r["crop"] else None
+        x, j = items[r["src"]], JOBS.jobs.get(r["job"])
+        res.append({"surname": r["q"], "level": "sure" if r["mark_st"] == "yes" or r["score"] >= r["thr2"] else "maybe" if r["score"] >= r["thr5"] else "weak",
+                    "score": round(r["score"], 3), "check": said[r["mark_st"]], "note": r["note"],
+                    "history": [{"time": time.strftime("%Y-%m-%d %H:%M", time.localtime(h["t"])) if h["t"] else "",
+                                 "check": said.get(h["status"], ""), "note": h["note"]} for h in r["log"]],
+                    "parish": x["place"], "year": x["year"], "book": r["src"], "frame": r["frame"], "read_as": r["text"],
+                    "crop_file": str(crop or ""), "page_file": str(JOBS.image(r["job"], "panel", r["image"]) or ""),
+                    "original_url": (origin(j, r["frame"]) if j else r.get("url")) or ""})
+    return {"total": len(rows), "offset": at, "finds": res}
 
 
 def mcp_call(name: str, a: dict) -> object:
@@ -3391,6 +3464,10 @@ def mcp_call(name: str, a: dict) -> object:
                          "crop_file": str(d / r["crop"]) if r["crop"] else "", "page_file": str(page or ""),
                          "original_url": origin(JOBS.jobs[jid], r["frame"])})
         return {"book": sm["name"], "surname": a["surname"], "finds": rows}
+    if name == "overview":
+        return mcp_overview(a)
+    if name == "review_finds":
+        return mcp_review(a)
     if name == "set_power":
         POWER.set(str(a["level"]))
         return {"power": POWER.mode}

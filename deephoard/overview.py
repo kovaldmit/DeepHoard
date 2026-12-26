@@ -222,15 +222,15 @@ def outside_batch(out: Path, xid: str) -> Path | None:
     return None
 
 
-def outside_rows(out: Path, q: str, keys: set[str], thr: dict[str, tuple[float, float]], mark) -> list[dict]:
-    """The finds of one surname in outside batches, as cards for the page. `keys`: the batches wanted; `thr`: thresholds
+def outside_rows(out: Path, q: str | None, keys: set[str], thr: dict[str, tuple[float, float]], mark) -> list[dict]:
+    """The finds of one surname (None: of all) in outside batches, as cards for the page. `keys`: the batches wanted; `thr`: thresholds
     (sure, maybe) per kind of book; `mark(id, q, key)`: what the person said about a find."""
     res, files = [], {}
     for f in sorted(out.glob("*/*/finds.csv")):
         plan = {p.get("batch"): p for p in table(f.with_name("plan.csv"))}
         for r in table(f):
             book = f"{f.parent.name}/{r.get('batch')}"
-            if book not in keys or r.get("noise") or (r.get("surname") or "").lower() != q.lower():
+            if book not in keys or r.get("noise") or not r.get("surname") or q is not None and r["surname"].lower() != q.lower():
                 continue
             try:
                 base, name, score = outside_base(f, r), Path(r["report"]).stem, float(r["score"])
@@ -242,7 +242,7 @@ def outside_rows(out: Path, q: str, keys: set[str], thr: dict[str, tuple[float, 
                 continue
             k, line = next(((k, x) for k, x in enumerate(files[base, name])
                             if x["image"] == r["half"] and " ".join(map(str, x["bbox"])) == r["bbox"]), (0, {}))
-            crop, m = f"{name}_crops/{k:03d}.jpg", mark(outside_id(book), q, outside_key(r))
+            crop, m = f"{name}_crops/{k:03d}.jpg", mark(outside_id(book), r["surname"], outside_key(r))
             res.append({"q": r["surname"], "score": score, "frame": r["frame"], "image": r["half"], "key": outside_key(r), "text": r["text"],
                         "url": r["url"] if (r.get("url") or "").startswith("https://") else "", "origin": False,
                         "mark": list(line.get("mark") or (0, 0)), "split": line.get("top") == "split", "trap": False,

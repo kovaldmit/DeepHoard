@@ -168,7 +168,8 @@ folder), so another user of the same computer cannot use it. Tested on Windows 1
   The page shows the stage, the time left and has the power buttons. All finds are written to `output/finds.csv`;
 - **agent:** the Agent tab switches on an MCP server (HTTP, this machine only, the address carries a key). An
   agent sees the state, changes the surnames and the order, finds and adds books, removes them and reads the finds with
-  their image files. The interface language (Ukrainian, English or Dutch) is changed in the settings;
+  their image files. `overview` and `review_finds` look over the books of all searches at once, by parish, year and the
+  person's check, which an agent can only read. The interface language (Ukrainian, English or Dutch) is changed in the settings;
 - **finds:** per surname, the ranked line crops with the place marked, and a link to the half-page image.
 
 Everything a search writes is in `output/jobs/<id>/` (panels, line boxes, runs, reports, `log.txt`); the scans are

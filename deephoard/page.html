@@ -2067,6 +2067,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       'Для плёнок используй check_familysearch и add_familysearch. Только я могу войти в FamilySearch и принять риск.',
       'Очередью управляют move, stop, resume и set_power. Удалять через remove можно только по моей просьбе.',
       'Проверяй status время от времени. Поиск может длиться несколько часов.',
+      'Через overview смотри книги всех поисков по приходам и годам и статистику фамилий. Через review_finds выбирай находки по приходу, годам, книге, фамилии и статусу проверки. Мои отметки доступны тебе только для чтения.',
       'Через get_finds получи строки и страницы. Каждую находку проверь по изображению. Отделяй предположения от фактов. Не выдумывай имена, даты и родственные связи.'
     ].join('\n');
     return ['You operate DeepHoard, a program running on my computer. It finds surnames in scans of handwritten parish registers (old Russian-language Cyrillic handwriting) and shows the lines where a surname may be written.',
@@ -2089,6 +2090,8 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       '- check_familysearch, add_familysearch: add frames of a FamilySearch film. Only I can sign in to FamilySearch and accept its risk, in the program: ask me when that is needed.',
       '- move, stop, resume, set_power: order the queue and choose how much of the computer the search takes.',
       '- get_finds: the finds, best first: the line as the model read it, the image files of the line and of the whole page, and a link to the original frame on its site.',
+      '- overview: all books of all searches by parish and year, with progress and how many finds of every surname are sure, confirmed, doubtful, rejected or not checked yet.',
+      '- review_finds: finds chosen by parish, years, book, surname and check, with my notes. My marks are read only for you.',
       '- remove: delete a book together with its finds. Only when I ask for it.',
       '',
       'Rules:',
