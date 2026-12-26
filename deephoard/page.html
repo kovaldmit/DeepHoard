@@ -334,6 +334,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     <button data-v="home"><span data-t="nav_home"></span><span class="count num" id="navN" hidden></span></button>
     <div id="navSearches" class="nav-searches" hidden></div>
     <button data-v="latin"><span data-t="nav_lat"></span><span class="count num" id="navLat" hidden></span></button>
+    <button data-v="over"><span data-t="nav_over"></span></button>
     <button data-v="agent"><span data-t="nav_agent"></span></button>
     <button data-v="set"><span data-t="nav_set"></span></button>
     <button data-v="thanks"><span data-t="nav_thanks"></span></button>
@@ -430,6 +431,17 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     <div class="tabs" id="fiTabs"></div>
     <div class="fi-bar"><div class="seg" id="fiFilt"></div><label class="small muted" style="display:inline-flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="fiAll" style="width:18px;height:18px"> <span data-t="fi_all"></span></label></div>
     <div id="fiCards"></div>
+  </section>
+
+  <!-- overview: all books together, the finds per surname -->
+  <section id="vOver" hidden>
+    <h1 data-t="nav_over"></h1>
+    <p class="lead" data-t="ov_lead"></p>
+    <div id="ovProg"></div>
+    <div class="sect">
+      <div class="head"><h2 data-t="ov_h2"></h2><span class="hint" tabindex="0">?<span class="tip" data-t="ov_tip"></span></span></div>
+      <div id="ovNames" style="overflow-x:auto"></div>
+    </div>
   </section>
 
   <!-- agent -->
@@ -598,6 +610,25 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     q_ph_lat: ['Kowalczuk', 'Kowalczuk', 'Kowalczuk', "Kowalczuk"],
     q_cyr: ['На цій вкладці прізвище пишуть латинкою, лише літери та дефіс.', 'On this tab the surname is written in Latin letters: only letters and a hyphen.', 'Op dit tabblad schrijft u de achternaam in Latijnse letters: alleen letters en een koppelteken.', "На этой вкладке введите фамилию латиницей. Допустимы только буквы и дефис."],
     q_tip_lat: ['<b>Одне прізвище, одним словом.</b> Після кожного натисніть Enter.<br><br>Пишіть латинкою, як у книзі, у чоловічій формі: Kowalczuk, Zawadzki. Польські літери можна не ставити. Відмінки й жіночі форми (Kowalczukowa, Kowalczukówna) програма знайде сама.<br><br>Інше написання додайте окремо.', '<b>One surname, one word.</b> Press Enter after each.<br><br>Write in Latin letters, as in the book, in the masculine form: Kowalczuk, Zawadzki. Polish letters may be left out. Cases and feminine forms (Kowalczukowa, Kowalczukówna) are found automatically.<br><br>Add another spelling separately.', '<b>Eén achternaam, één woord.</b> Druk na elke naam op Enter.<br><br>Schrijf in Latijnse letters, zoals in het boek, in de mannelijke vorm: Kowalczuk, Zawadzki. Poolse letters mogen worden weggelaten. Naamvallen en vrouwelijke vormen (Kowalczukowa, Kowalczukówna) vindt het programma zelf.<br><br>Voeg een andere schrijfwijze apart toe.', "<b>Одна фамилия — одно слово.</b> После каждой нажимайте Enter.<br><br>Пишите латиницей в мужском роде, как в книге. Например, Kowalczuk или Zawadzki. Польские диакритические знаки можно опустить. Программа сама найдёт падежные и женские формы (Kowalczukowa, Kowalczukówna).<br><br>Другие варианты написания добавляйте отдельно."],
+    nav_over: ['Огляд', 'Overview', 'Overzicht', "Сводка"],
+    ov_lead: ['Усі книги з усіх пошуків разом.', 'All books of all searches together.', 'Alle boeken van alle zoekopdrachten samen.', "Все книги из всех поисков вместе."],
+    ov_none: ['Книг ще немає. Додайте їх на головній.', 'No books yet. Add them on the Home page.', 'Nog geen boeken. Voeg ze toe op de startpagina.', "Книг пока нет. Добавьте их на главной."],
+    ov_books: ['Книг: {0}, готово: {1}', 'Books: {0}, done: {1}', 'Boeken: {0}, klaar: {1}', "Книг: {0}, готово: {1}"],
+    ov_pages: ['Сканів прочитано: {0} з {1}', 'Scans read: {0} of {1}', 'Scans gelezen: {0} van {1}', "Сканов прочитано: {0} из {1}"],
+    ov_wait: ['у роботі: {0}, у черзі: {1}, зупинено: {2}, з помилкою: {3}', 'running: {0}, waiting: {1}, stopped: {2}, with an error: {3}', 'bezig: {0}, in de wachtrij: {1}, gestopt: {2}, met een fout: {3}', "в работе: {0}, в очереди: {1}, остановлено: {2}, с ошибкой: {3}"],
+    ov_unknown: ['Книг, для яких час ще невідомий: {0}', 'Books with no time estimate yet: {0}', 'Boeken waarvoor de tijd nog onbekend is: {0}', "Книг, для которых время пока неизвестно: {0}"],
+    ov_err: ['Книги з помилками', 'Books with errors', 'Boeken met fouten', "Книги с ошибками"],
+    ov_h2: ['Знахідки за прізвищами', 'Finds by surname', 'Vondsten per achternaam', "Находки по фамилиям"],
+    ov_tip: ['Кілька прізвищ зі списку часто спрацьовують на одному слові. «Краще інше» - скільки знахідок стоять там, де інше прізвище підходить більше; поруч написано, яке саме. Відхилені вами знахідки до «упевнено» й «можливо» не входять.', 'Several surnames of the list often match the same word. Better as another is how many finds stand where another surname fits more; its name is given next to the number. Finds you rejected are not counted in sure and maybe.', 'Vaak passen meerdere achternamen uit de lijst op hetzelfde woord. Beter een andere: het aantal vondsten op een plek waar een andere achternaam beter past; die naam staat ernaast. Vondsten die u hebt afgewezen tellen niet mee bij zeker en misschien.', "Несколько фамилий из списка часто срабатывают на одном слове. «Лучше другая» - сколько находок стоят там, где другая фамилия подходит больше; рядом написано, какая именно. Отклонённые вами находки не входят в «уверенно» и «возможно»."],
+    ov_sum: ['Різних слів на сторінках: {0}', 'Different words on the pages: {0}', 'Verschillende woorden op de pagina\'s: {0}', "Разных слов на страницах: {0}"],
+    ov_q: ['Прізвище', 'Surname', 'Achternaam', "Фамилия"],
+    ov_sure: ['Упевнено', 'Sure', 'Zeker', "Уверенно"],
+    ov_maybe: ['Можливо', 'Maybe', 'Misschien', "Возможно"],
+    ov_yes: ['Підтверджено', 'Confirmed', 'Bevestigd', "Подтверждено"],
+    ov_no: ['Відхилено', 'Rejected', 'Afgewezen', "Отклонено"],
+    ov_rival: ['Краще інше', 'Better as another', 'Beter een andere', "Лучше другая"],
+    ov_bk: ['Книг', 'Books', 'Boeken', "Книг"],
+    ov_zero: ['Без знахідок: {0}', 'No finds: {0}', 'Geen vondsten: {0}', "Без находок: {0}"],
     nav_agent: ['Агент', 'Agent', 'Agent', "Агент"],
     nav_set: ['Налаштування', 'Settings', 'Instellingen', "Настройки"],
     nav_thanks: ['Подяки', 'Thanks', 'Dank', "Благодарности"],
@@ -1115,7 +1146,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     return S.intro ? '' : h;
   }
   function updateNav() {
-    var tab = VIEW === 'agent' || VIEW === 'set' || VIEW === 'thanks' ? VIEW : 'home';
+    var tab = VIEW === 'over' || VIEW === 'agent' || VIEW === 'set' || VIEW === 'thanks' ? VIEW : 'home';
     var actS = S && S.active_search ? S.active_search : '';
     if (tab === 'home' && actS === 'latin') tab = 'latin';
     [].forEach.call($('nav').children, function (b) {
@@ -1128,7 +1159,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     var box = $('navSearches');
     box.hidden = !list.length;
     if (!list.length) { cache.navSearches = ''; box.innerHTML = ''; return; }
-    var tabHome = VIEW !== 'agent' && VIEW !== 'set' && VIEW !== 'thanks';
+    var tabHome = VIEW !== 'over' && VIEW !== 'agent' && VIEW !== 'set' && VIEW !== 'thanks';
     var actS = S && S.active_search ? S.active_search : '';
     put('navSearches', list.map(function (s) {
       var nm = s.name || T('ss_empty');
@@ -1145,12 +1176,18 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
         '</div>';
     }).join(''));
   }
+  var TABS = ['home', 'over', 'agent', 'set', 'thanks'];
+  function lastTab() {      // the tab open before the page was reloaded; a new window starts at Home
+    try { var v = sessionStorage.getItem('dhTab'); return TABS.indexOf(v) >= 0 ? v : 'home'; } catch (e) { return 'home'; }
+  }
   function show(v) {
     VIEW = v;
-    ['Boot', 'Lang', 'About', 'Done', 'Setup', 'Model', 'Home', 'Finds', 'Agent', 'Set', 'Thanks'].forEach(function (n) { $('v' + n).hidden = n.toLowerCase() !== v; });
+    if (TABS.indexOf(v) >= 0) try { sessionStorage.setItem('dhTab', v); } catch (e) {}
+    ['Boot', 'Lang', 'About', 'Done', 'Setup', 'Model', 'Home', 'Finds', 'Over', 'Agent', 'Set', 'Thanks'].forEach(function (n) { $('v' + n).hidden = n.toLowerCase() !== v; });
     $('main').className = v === 'finds' ? 'wide' : '';
     updateNav();
     $('scroll').scrollTo(0, 0);
+    OVT = 0;
   }
   // the theme: 'auto' follows the system; kept by the program and, for the first paint, in the window's own storage
   function setTheme(t) {
@@ -1166,7 +1203,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     var f = forced();
     document.body.className = f ? 'wiz' : '';
     if (f) { if (VIEW !== f) show(f); put('wizDots', dots(f)); }
-    else if (!VIEW || ['boot', 'lang', 'about', 'done', 'setup', 'model'].indexOf(VIEW) >= 0) show('home');
+    else if (!VIEW || ['boot', 'lang', 'about', 'done', 'setup', 'model'].indexOf(VIEW) >= 0) show(lastTab());
     var n = S.home_busy != null ? S.home_busy : S.queue.filter(function (x) { return live(x) || x.status === 'queued'; }).length;
     $('navN').hidden = !n; $('navN').textContent = n;
     $('navLat').hidden = !S.latin.busy; $('navLat').textContent = S.latin.busy;
@@ -1174,10 +1211,42 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     if (VIEW === 'setup') renderSetup();
     if (VIEW === 'model') { $('moLink').textContent = S.contact; $('moPath').textContent = S.install.e10_dir; }
     if (VIEW === 'home') renderHome();
+    if (VIEW === 'over') renderOver();
     if (VIEW === 'agent') renderAgent();
     if (VIEW === 'set') renderSet();
     if (VIEW === 'thanks') renderThanks();
     if ($('dAdd').open) renderAdd();
+  }
+
+  // ------------------------------------------------------------ overview
+  var OVT = 0;                         // when it was last asked for: every 10 seconds while the tab is open
+  function renderOver() {
+    if (Date.now() - OVT < 10000) return;
+    OVT = Date.now();
+    api('/api/overview').then(function (d) { put('ovProg', overHtml(d)); }).catch(function (e) { put('ovProg', '<div class="err">' + esc(e.message) + '</div>'); });
+    api('/api/overview?finds=1').then(function (d) { put('ovNames', namesHtml(d)); }).catch(function (e) { put('ovNames', '<div class="err">' + esc(e.message) + '</div>'); });
+  }
+  function overHtml(d) {
+    var b = d.books, on = b.running + b.queued;
+    if (!b.all) return '<div class="empty"><p class="lead">' + T('ov_none') + '</p></div>';
+    return '<div class="card" style="margin-top:14px"><div class="head"><h2 class="num">' + nf.format(Math.floor(d.pct)) + '%</h2><span class="sp"></span><span class="muted num">' + T('ov_books', nf.format(b.all), nf.format(b.done)) + '</span></div>' +
+      '<div class="bar" style="margin:12px 0"><i style="width:' + d.pct + '%"></i></div>' +
+      '<p class="num">' + T('ov_pages', nf.format(d.read), nf.format(d.pages)) + '</p>' +
+      '<p class="muted num">' + T('ov_wait', nf.format(b.running), nf.format(b.queued), nf.format(b.stopped), nf.format(b.error)) + '</p>' +
+      (on && d.eta_s ? '<p style="margin-top:8px">' + T('r_eta', dur(d.eta_s)) + '</p>' : '') +
+      (d.unknown ? '<p class="muted small">' + T('ov_unknown', nf.format(d.unknown)) + '</p>' : '') + '</div>' +
+      (d.errors.length ? '<div class="err" style="margin-top:14px"><b>' + T('ov_err') + '</b>' + d.errors.map(function (x) {
+        return '<details><summary>' + esc(x.name) + '</summary><pre>' + esc(errText(x.error)) + '</pre></details>';
+      }).join('') + '</div>' : '');
+  }
+  function namesHtml(d) {
+    var none = d.rows.filter(function (r) { return !(r.sure + r.maybe + r.no); }), some = d.rows.filter(function (r) { return r.sure + r.maybe + r.no; });
+    var td = function (v) { return '<td class="num">' + (v ? nf.format(v) : '<span class="muted">0</span>') + '</td>'; };
+    return (some.length ? '<table class="best"><thead><tr>' + ['q', 'sure', 'maybe', 'rival', 'yes', 'no', 'bk'].map(function (k) { return '<th>' + T('ov_' + k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      some.map(function (r) {
+        return '<tr><td>' + esc(r.q) + '</td>' + td(r.sure) + td(r.maybe) + (r.rival ? '<td class="num">' + nf.format(r.rival) + ' <span class="muted small">' + esc(r.rivals.join(', ')) + '</span></td>' : td(0)) + td(r.yes) + td(r.no) + td(r.books) + '</tr>';
+      }).join('') + '</tbody></table><p class="muted small" style="margin-top:10px">' + T('ov_sum', nf.format(d.words)) + '</p>' : '') +
+      (none.length ? '<p class="muted small" style="margin-top:6px">' + T('ov_zero', esc(none.map(function (r) { return r.q; }).join(', '))) + '</p>' : '');
   }
 
   // ------------------------------------------------------------ device

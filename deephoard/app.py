@@ -52,6 +52,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 from . import __version__ as VERSION
 from . import config
 from . import fetch as F
+from . import overview as OV
 from . import power as SP
 
 REPO = config.REPO
@@ -2980,6 +2981,61 @@ def finds_all(q: str | None = None, limit: int = 1000):
 FINDS = OUT / "finds.csv"
 
 
+def overview_state() -> dict:
+    """The progress of all books of all searches together, with the queues run outside the program."""
+    items = []
+    with LOCK:
+        jobs = list(JOBS.jobs.values())
+        has_job = {j.get("book") for j in jobs}
+        books = [(b["id"], b["status"], BOOKS.entry(b)) for b in BOOKS.items.values() if b["id"] not in has_job]
+        for j in jobs:
+            p = JOBS.progress(j)
+            x = {"id": j["id"], "name": j["name"], "status": j["status"], "lang": j.get("lang") or "", "total": int(j.get("total") or 0),
+                 "read": int(j.get("total") or 0) * p["pct"] / 100, "error": j.get("error") or "" if j["status"] == "error" else "",
+                 "eta": p.get("eta_s") if j["status"] == "running" else None}
+            run = next((r for r in reversed(j.get("runs") or []) if r.get("whole") and r.get("status") == "done"), None)
+            if run:
+                x["timed"] = (run["t1"] - run["t0"], run["frames"])
+            items.append(x)
+    items += [{"id": i, "name": e["name"], "status": st, "lang": "", "total": 0, "read": 0,
+               "error": e.get("error") or "" if st == "error" else ""} for i, st, e in books]
+    return OV.progress(items + OV.outside(OUT, time.time()))
+
+
+_PLACES: dict[str, tuple] = {}                        # per book: (state of its files and marks, rows of overview_finds)
+
+
+def overview_finds() -> dict:
+    """The finds of every surname over all books of all searches: how many, how sure, and how many are at a word where
+    another surname fits better."""
+    rows, names = [], []
+    with LOCK:
+        jobs = list(JOBS.jobs.values())
+        for gone in set(_PLACES) - {j["id"] for j in jobs}:
+            del _PLACES[gone]
+    for j in jobs:
+        jid, d = j["id"], JOBS.dir(j)
+        names += j["queries"]
+        try:
+            key = ((d / "summary.json").stat().st_mtime_ns, tuple(j["queries"]), marks_rev(jid))
+            if (_PLACES.get(jid) or (None,))[0] != key:
+                sm, own = JOBS.summary(jid, active_only=False), []
+                for q in (x["q"] for x in sm["queries"]):
+                    with (d / f"{safe_name(q)}.jsonl").open(encoding="utf-8") as f:
+                        for line in f:
+                            r = json.loads(line)
+                            mark = get_mark(jid, q, r.get("mid") or r["image"] or r["frame"])["status"]
+                            if r["score"] >= sm["thr5"] or mark:
+                                own.append({"q": q, "book": jid, "page": r["image"] or r["frame"], "score": r["score"], "mark": mark,
+                                            "sure": r["score"] >= sm["thr2"], **OV.place(r["bbox"], r.get("span_x"))})
+                _PLACES[jid] = (key, own)
+            rows += _PLACES[jid][1]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue                                  # not searched yet, or being written
+    sure = {"": float(weights_of(False)["threshold_2pct"]), "pl": float(weights_of(True)["threshold_2pct"])}
+    return OV.surnames(rows + OV.outside_finds(OUT, sure), names)
+
+
 def cell(v) -> str:
     """A cell that a spreadsheet must not run as a formula (a file name or a read line may begin with = + - @)."""
     v = str(v)
@@ -3715,6 +3771,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.js(ls(q.get("path", "")))
             if u.path == "/api/finds":
                 return self.js({"rows": finds_all(q["q"])} if "q" in q else finds_all())
+            if u.path == "/api/overview":
+                return self.js(overview_finds() if "finds" in q else overview_state())
             if u.path == "/api/panels":
                 return self.js(JOBS.panel_nav(q.get("job", ""), q.get("image", "")))
             if u.path == "/api/results":
