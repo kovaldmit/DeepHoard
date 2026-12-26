@@ -2839,6 +2839,7 @@ def book_info(iid: str) -> dict:
         x = any_item(iid)
         e = JOBS.entry(x) if iid in JOBS.jobs else BOOKS.entry(x)
         return {"id": iid, "name": x["name"], "kind": e["kind"], "path": e["path"], "status": x["status"], "skip": e["skip"],
+                **shelf_mark(x), "places": [p for p, _ in OV.places(overview_items()) if p],
                 "surnames": surnames(), "hold": [q for q in held() if q not in e["queries"]],
                 "searched": list(x.get("searched") or []), "runs": list(x.get("runs") or [])[::-1], "can_clean": e["can_clean"]}
 
@@ -2981,31 +2982,67 @@ def finds_all(q: str | None = None, limit: int = 1000):
 FINDS = OUT / "finds.csv"
 
 
-def overview_state() -> dict:
-    """The progress of all books of all searches together, with the queues run outside the program."""
+def shelf_mark(x: dict) -> dict:
+    """Parish and year of a book: as the person wrote them (for the search of a downloaded book also on the download),
+    else the year is taken from the book's name."""
+    up = BOOKS.items.get(x.get("book") or "") or {}
+    place, year = (x[k] if x.get(k) is not None else up.get(k) for k in ("place", "year"))
+    return {"place": place or "", "year": OV.year_label(x.get("name") or "") if year is None else year}
+
+
+def set_shelf(iid: str, place: str, year: str) -> dict:
+    place, year = ", ".join(OV.parishes(place))[:200], str(year).strip()
+    if year and not OV.years(year):
+        raise ValueError("Рік пишемо чотирма цифрами: 1865 або 1865-1870.")
+    with LOCK:
+        x = any_item(iid)
+        x["place"], x["year"] = place, OV.year_label(year)
+        for j in JOBS.jobs.values():                  # the download and the search of one book are two records
+            if j["id"] == iid and j.get("book") in BOOKS.items:
+                BOOKS.items[j["book"]].update(place=x["place"], year=x["year"])
+        JOBS.save()
+        BOOKS.save()
+        return shelf_mark(x)
+
+
+def overview_items() -> list[dict]:
+    """All books of all searches, with the queues run outside the program."""
     items = []
     with LOCK:
         jobs = list(JOBS.jobs.values())
         has_job = {j.get("book") for j in jobs}
-        books = [(b["id"], b["status"], BOOKS.entry(b)) for b in BOOKS.items.values() if b["id"] not in has_job]
+        books = [(b["id"], b["status"], {**BOOKS.entry(b), **shelf_mark(b)}) for b in BOOKS.items.values() if b["id"] not in has_job]
         for j in jobs:
             p = JOBS.progress(j)
-            x = {"id": j["id"], "name": j["name"], "status": j["status"], "lang": j.get("lang") or "", "total": int(j.get("total") or 0),
+            x = {"id": j["id"], "key": j["id"], "name": j["name"], **shelf_mark(j), "status": j["status"],
+                 "lang": j.get("lang") or "", "total": int(j.get("total") or 0),
                  "read": int(j.get("total") or 0) * p["pct"] / 100, "error": j.get("error") or "" if j["status"] == "error" else "",
                  "eta": p.get("eta_s") if j["status"] == "running" else None}
             run = next((r for r in reversed(j.get("runs") or []) if r.get("whole") and r.get("status") == "done"), None)
             if run:
                 x["timed"] = (run["t1"] - run["t0"], run["frames"])
             items.append(x)
-    items += [{"id": i, "name": e["name"], "status": st, "lang": "", "total": 0, "read": 0,
+    items += [{"id": i, "key": i, "name": e["name"], "place": e["place"], "year": e["year"], "status": st, "lang": "", "total": 0, "read": 0,
                "error": e.get("error") or "" if st == "error" else ""} for i, st, e in books]
-    return OV.progress(items + OV.outside(OUT, time.time()))
+    return items + OV.outside(OUT, time.time())
+
+
+def overview_pick(items: list[dict], q: dict) -> list[dict]:
+    """The books the filter of the tab leaves: ?place= (empty = no parish, absent = all) &from= &to= &undated=0."""
+    y = [int(q[k]) if str(q.get(k) or "").isdigit() else 0 for k in ("from", "to")]
+    return OV.chosen(items, q.get("place"), y[0], y[1], q.get("undated") != "0")
+
+
+def overview_state(q: dict) -> dict:
+    items = overview_items()
+    some = overview_pick(items, q)
+    return {**OV.progress(some), "places": OV.places(items), "shelves": OV.shelves(some), "of": len(items)}
 
 
 _PLACES: dict[str, tuple] = {}                        # per book: (state of its files and marks, rows of overview_finds)
 
 
-def overview_finds() -> dict:
+def overview_finds(flt: dict) -> dict:
     """The finds of every surname over all books of all searches: how many, how sure, and how many are at a word where
     another surname fits better."""
     rows, names = [], []
@@ -3033,7 +3070,8 @@ def overview_finds() -> dict:
         except (OSError, ValueError, KeyError, TypeError):
             continue                                  # not searched yet, or being written
     sure = {"": float(weights_of(False)["threshold_2pct"]), "pl": float(weights_of(True)["threshold_2pct"])}
-    return OV.surnames(rows + OV.outside_finds(OUT, sure), names)
+    keys = {x["key"] for x in overview_pick(overview_items(), flt)}
+    return OV.surnames([r for r in rows + OV.outside_finds(OUT, sure) if r["book"] in keys], names)
 
 
 def cell(v) -> str:
@@ -3727,7 +3765,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local():
             return self.js({"error": "forbidden"}, 403)
         u = urlparse(self.path)
-        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        q = {k: v[0] for k, v in parse_qs(u.query, keep_blank_values=True).items()}
         home = u.path in ("/", "/index.html")
         if home and q.get("k") and enter(q["k"]):                # the window this program opened: it gets the key
             self.send_response(302)
@@ -3772,7 +3810,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/finds":
                 return self.js({"rows": finds_all(q["q"])} if "q" in q else finds_all())
             if u.path == "/api/overview":
-                return self.js(overview_finds() if "finds" in q else overview_state())
+                return self.js(overview_finds(q) if "finds" in q else overview_state(q))
             if u.path == "/api/panels":
                 return self.js(JOBS.panel_nav(q.get("job", ""), q.get("image", "")))
             if u.path == "/api/results":
@@ -3855,6 +3893,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.js(set_mark(str(d.get("job") or ""), str(d.get("q") or ""), str(d.get("image") or ""),
                                         d.get("status") if "status" in d else None,
                                         d.get("note") if "note" in d else None))
+            if self.path == "/api/shelf":
+                return self.js(set_shelf(str(d.get("id") or ""), str(d.get("place") or ""), str(d.get("year") or "")))
             if self.path == "/api/clean":
                 return self.js({"ok": clean_book(str(d.get("id")))})
             if self.path == "/api/update/check":

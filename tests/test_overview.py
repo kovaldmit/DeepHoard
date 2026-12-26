@@ -45,6 +45,38 @@ class Progress(unittest.TestCase):
         self.assertEqual(d["eta_s"], 0)
 
 
+def book(name, place="", year=""):
+    return item("done", name=name, key=name, place=place, year=year)
+
+
+class Shelves(unittest.TestCase):
+    BOOKS = [book("a", "Желудок", "1862-1877"), book("b", "Желудок,  Василишки", "1816"), book("c", "", "1889"),
+             book("d", "Желудок"), book("e"), book("f", "желудок", "1801")]
+
+    def names(self, *a, **kw):
+        return "".join(x["name"] for x in OV.chosen(self.BOOKS, *a, **kw))
+
+    def test_years_in_a_text(self):
+        for text, want in (("1862–1877", "1862-1877"), ("1921 или 1923", "1921-1923"), ("XX век", ""), ("", ""),
+                           ("ф. 1884, 7765996", "1884"), ("Крещения 1865", "1865")):
+            self.assertEqual(OV.year_label(text), want)
+
+    def test_filter_keeps_books_with_no_year(self):
+        self.assertEqual(self.names(), "abcdef")
+        self.assertEqual(self.names("Желудок"), "abdf")                # one of two parishes is enough, case ignored
+        self.assertEqual(self.names(""), "ce")                         # books with no parish
+        self.assertEqual(self.names(None, 1870, 1880), "ade")          # a range that only touches the years
+        self.assertEqual(self.names(None, 1870, 1880, undated=False), "a")
+        self.assertEqual(self.names(None, 0, 1816), "bdef")
+        self.assertEqual(self.names(None, undated=False), "abcf")
+
+    def test_unknown_at_the_end(self):
+        s = OV.shelves(self.BOOKS)
+        self.assertEqual([(x["place"], "".join(b["name"] for b in x["books"])) for x in s],
+                         [("Желудок", "fad"), ("Желудок, Василишки", "b"), ("", "ce")])
+        self.assertEqual(OV.places(self.BOOKS), [["Василишки", 1], ["Желудок", 4], ["", 2]])
+
+
 class Surnames(unittest.TestCase):
     def test_one_word_two_surnames(self):
         d = OV.surnames([find("Станкевич", 3, (100, 200)), find("Маркевич", 0.5, (105, 210)), find("Корко", 2, (400, 500))], ["Лотко"])

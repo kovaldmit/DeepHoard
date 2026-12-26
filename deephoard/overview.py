@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import datetime
+import re
 from pathlib import Path
 
 STATES = {"ожидает": "queued", "идёт": "running", "готово": "done", "ошибка": "error"}
@@ -25,6 +26,62 @@ def number(v, kind=float):
         return kind(v)
     except (TypeError, ValueError):
         return kind(0)
+
+
+YEAR = re.compile(r"(?<!\d)(1[5-9]\d\d|20[0-2]\d)(?!\d)")
+
+
+def years(text: str) -> tuple[int, int] | None:
+    """First and last year written in a text ("1862-1877", "1921 or 1923"), None when there is none."""
+    ys = [int(y) for y in YEAR.findall(text or "")]
+    return (min(ys), max(ys)) if ys else None
+
+
+def year_label(text: str) -> str:
+    y = years(text)
+    return "" if not y else str(y[0]) if y[0] == y[1] else f"{y[0]}-{y[1]}"
+
+
+def parishes(text: str) -> list[str]:
+    """The parishes of a book: several are written with commas."""
+    return list(dict.fromkeys(p for p in (re.sub(r"\s+", " ", p).strip() for p in re.split(r"[,;]", text or "")) if p))
+
+
+def chosen(items: list[dict], place: str | None = None, first: int = 0, last: int = 0, undated: bool = True) -> list[dict]:
+    """The books of a parish ("" = books with no parish, None = all) that touch the years first..last (0 = open end).
+    Books with no known year stay in unless undated is False: a missing year is no reason to lose a book."""
+    res = []
+    for x in items:
+        own = [p.lower() for p in parishes(x["place"])]
+        if place is not None and (place.lower() not in own if place else own):
+            continue
+        y = years(x["year"])
+        if not (undated if y is None else y[1] >= first and y[0] <= (last or 9999)):
+            continue
+        res.append(x)
+    return res
+
+
+def shelves(items: list[dict]) -> list[dict]:
+    """The books by parish, inside a parish by year; no year goes after the years, no parish after the parishes."""
+    by: dict[str, dict] = {}
+    for x in items:
+        name = ", ".join(parishes(x["place"]))
+        by.setdefault(name.lower(), {"place": name, "books": []})["books"].append(
+            {k: x[k] for k in ("id", "key", "name", "status", "total", "error")} | {"read": int(x["read"]), "year": x["year"]})
+    res = sorted(by.values(), key=lambda s: (not s["place"], s["place"].lower()))
+    for s in res:
+        s["books"].sort(key=lambda b: (years(b["year"]) or (9999, 9999), b["name"].lower()))
+    return res
+
+
+def places(items: list[dict]) -> list[list]:
+    """Every parish with its number of books, for the filter; "" = books with no parish."""
+    n: dict[str, list] = {}
+    for x in items:
+        for p in parishes(x["place"]) or [""]:
+            n.setdefault(p.lower(), [p, 0])[1] += 1
+    return sorted(n.values(), key=lambda p: (not p[0], p[0].lower()))
 
 
 def lines_done(run: Path, r: dict) -> int:
@@ -46,11 +103,13 @@ def outside(out: Path, now: float) -> list[dict]:
     for f in sorted(out.glob("*/*/progress.csv")):
         plan = {p.get("batch"): p for p in table(f.with_name("plan.csv"))}
         for r in table(f):
-            st, model = STATES.get(r.get("status") or ""), (plan.get(r.get("batch")) or {}).get("model")
+            p = plan.get(r.get("batch")) or {}
+            st, model = STATES.get(r.get("status") or ""), p.get("model")
             if not st or not model:
                 continue
             total = number(r.get("inputs"), int)
-            x = {"id": "", "name": f"{f.parent.name} / {r['batch']}", "status": st, "lang": "" if model == "ru" else model,
+            x = {"id": "", "key": f"{f.parent.name}/{r['batch']}", "name": f"{f.parent.name} / {r['batch']}",
+                 "place": p.get("place") or "", "year": year_label(p.get("year") or ""), "status": st, "lang": "" if model == "ru" else model,
                  "total": total, "read": total if st == "done" else 0, "error": r.get("error") or "" if st == "error" else ""}
             if st == "done":
                 x["timed"] = (number(r.get("seconds")), number(r.get("read"), int))

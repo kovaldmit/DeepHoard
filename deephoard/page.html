@@ -270,6 +270,16 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 3p
 
 .inp{flex:1;min-width:0;min-height:52px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--surface);outline:0}
 .inp:focus{border-color:var(--accent)}
+.shelf{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:18px}
+.shelf[hidden]{display:none}
+.shelf label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink-3);min-width:0}
+.shelf .inp{flex:none;min-height:44px;font:inherit;font-size:16px;color:var(--ink);max-width:100%}
+.shelf select.inp{cursor:pointer}
+.shelf .tick{flex-direction:row;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.shelf .tick input{width:18px;height:18px}
+.shelf .btn{min-height:44px}
+.shelves summary{cursor:pointer;font-weight:600;font-size:18px;padding:14px 0 4px}
+.shelves .lnk{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}
 .inp.n{flex:none;width:110px;text-align:center}
 .inp.area{padding:14px 18px;border-radius:26px;resize:none;font:inherit;line-height:1.4;max-height:220px;overflow-y:auto;white-space:pre;overflow-x:hidden}
 .line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
@@ -437,7 +447,18 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   <section id="vOver" hidden>
     <h1 data-t="nav_over"></h1>
     <p class="lead" data-t="ov_lead"></p>
+    <div class="shelf" id="ovFilt" hidden>
+      <label><span data-t="ov_place"></span><select class="inp" id="ovPlace"></select></label>
+      <label><span data-t="ov_from"></span><input class="inp n" id="ovFrom" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+      <label><span data-t="ov_to"></span><input class="inp n" id="ovTo" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+      <label class="tick"><input type="checkbox" id="ovUndated" checked> <span data-t="ov_undated"></span></label>
+      <button class="btn sm" id="ovReset" data-t="ov_reset" hidden></button>
+    </div>
     <div id="ovProg"></div>
+    <div class="sect" id="ovShelfBox" hidden>
+      <div class="head"><h2 data-t="ov_shelf"></h2><span class="hint" tabindex="0">?<span class="tip" data-t="ov_shelf_tip"></span></span></div>
+      <div id="ovShelf"></div>
+    </div>
     <div class="sect">
       <div class="head"><h2 data-t="ov_h2"></h2><span class="hint" tabindex="0">?<span class="tip" data-t="ov_tip"></span></span></div>
       <div id="ovNames" style="overflow-x:auto"></div>
@@ -490,6 +511,11 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
 <dialog id="dBook"><div class="dlg">
   <h2 id="bkT" style="overflow-wrap:anywhere"></h2><p class="muted small" id="bkP" style="overflow-wrap:anywhere;margin-top:4px"></p>
   <div style="margin-top:22px"><div class="head"><p class="label" style="margin:0" data-t="bk_q"></p><span class="hint" tabindex="0">?<span class="tip" data-t="bk_q_tip"></span></span></div><div class="qs" id="bkQ"></div></div>
+  <form id="bkShelf" class="shelf" style="margin-top:26px">
+    <label style="flex:1"><span data-t="ov_place1"></span><input class="inp" id="bkPlace" list="bkPlaces" maxlength="200" autocomplete="off"><datalist id="bkPlaces"></datalist></label>
+    <label><span data-t="bk_year"></span><input class="inp n" id="bkYear" style="width:140px" maxlength="20" autocomplete="off" placeholder="1865-1870"></label>
+    <button class="btn sm" id="bkSave" data-t="bk_save" disabled></button>
+  </form>
   <div style="margin-top:26px"><p class="label" data-t="bk_hist"></p><div id="bkH"></div></div>
   <div id="bkCleanBox" style="margin-top:26px" hidden><p class="label" data-t="bk_scans"></p><p class="small muted" data-t="bk_clean_t"></p><div style="margin-top:10px"><button class="btn sm" id="bkClean" data-t="bk_clean"></button></div></div>
   <div class="foot"><button class="btn primary" id="bkNo" data-t="close"></button></div>
@@ -613,6 +639,24 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     nav_over: ['Огляд', 'Overview', 'Overzicht', "Сводка"],
     ov_lead: ['Усі книги з усіх пошуків разом.', 'All books of all searches together.', 'Alle boeken van alle zoekopdrachten samen.', "Все книги из всех поисков вместе."],
     ov_none: ['Книг ще немає. Додайте їх на головній.', 'No books yet. Add them on the Home page.', 'Nog geen boeken. Voeg ze toe op de startpagina.', "Книг пока нет. Добавьте их на главной."],
+    ov_place: ['Парафія', 'Parish', 'Parochie', "Приход"],
+    ov_place1: ['Парафія. Кілька - через кому', 'Parish. Several with commas', 'Parochie. Meerdere met komma\'s', "Приход. Несколько - через запятую"],
+    ov_from: ['Рік від', 'Year from', 'Jaar van', "Год с"],
+    ov_to: ['Рік до', 'Year to', 'Jaar tot', "Год по"],
+    ov_undated: ['Показувати книги без року', 'Show books with no year', 'Boeken zonder jaar tonen', "Показывать книги без года"],
+    ov_reset: ['Скинути фільтр', 'Clear the filter', 'Filter wissen', "Сбросить фильтр"],
+    ov_allpl: ['Усі парафії', 'All parishes', 'Alle parochies', "Все приходы"],
+    ov_nopl: ['Парафію не вказано', 'No parish given', 'Geen parochie opgegeven', "Приход не указан"],
+    ov_noyear: ['рік не вказано', 'no year given', 'geen jaar opgegeven', "год не указан"],
+    ov_year: ['Рік', 'Year', 'Jaar', "Год"],
+    ov_book: ['Книга', 'Book', 'Boek', "Книга"],
+    ov_scans: ['Прочитано сканів', 'Scans read', 'Scans gelezen', "Прочитано сканов"],
+    ov_shelf: ['Книги за парафіями та роками', 'Books by parish and year', 'Boeken per parochie en jaar', "Книги по приходам и годам"],
+    ov_shelf_tip: ['Рік береться з назви книги, парафію вказуєте ви. Щоб змінити їх, натисніть на назву книги. Книги без парафії та року стоять у кінці.', 'The year is taken from the name of the book, the parish is given by you. To change them, click the name of the book. Books with no parish or year stand at the end.', 'Het jaar komt uit de naam van het boek, de parochie geeft u op. Klik op de naam van het boek om ze te wijzigen. Boeken zonder parochie of jaar staan achteraan.', "Год берётся из названия книги, приход указываете вы. Чтобы изменить их, нажмите на название книги. Книги без прихода и года стоят в конце."],
+    ov_nomatch: ['За цим фільтром книг немає.', 'No books match this filter.', 'Geen boeken voor dit filter.', "По этому фильтру книг нет."],
+    ov_part: ['Показано книг: {0} з {1}', 'Books shown: {0} of {1}', 'Boeken getoond: {0} van {1}', "Показано книг: {0} из {1}"],
+    bk_year: ['Рік або роки', 'Year or years', 'Jaar of jaren', "Год или годы"],
+    bk_save: ['Зберегти', 'Save', 'Opslaan', "Сохранить"],
     ov_books: ['Книг: {0}, готово: {1}', 'Books: {0}, done: {1}', 'Boeken: {0}, klaar: {1}', "Книг: {0}, готово: {1}"],
     ov_pages: ['Сканів прочитано: {0} з {1}', 'Scans read: {0} of {1}', 'Scans gelezen: {0} van {1}', "Сканов прочитано: {0} из {1}"],
     ov_wait: ['у роботі: {0}, у черзі: {1}, зупинено: {2}, з помилкою: {3}', 'running: {0}, waiting: {1}, stopped: {2}, with an error: {3}', 'bezig: {0}, in de wachtrij: {1}, gestopt: {2}, met een fout: {3}', "в работе: {0}, в очереди: {1}, остановлено: {2}, с ошибкой: {3}"],
@@ -1027,7 +1071,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   };
   var PL = { book: [['книга', 'книги', 'книг'], ['book', 'books'], ['boek','boeken'], ['книга', 'книги', 'книг']] };
   // server messages, English and Russian
-  var ERR_EN = [[/^Спершу встановіть програму на вкладці.*/, 'Install the program on the Home tab first.', "Сначала установите программу на главной вкладке."],
+  var ERR_EN = [[/^Рік пишемо чотирма цифрами: 1865 або 1865-1870\.$/, 'Write the year with four digits: 1865 or 1865-1870.', "Год пишем четырьмя цифрами: 1865 или 1865-1870."], [/^Спершу встановіть програму на вкладці.*/, 'Install the program on the Home tab first.', "Сначала установите программу на главной вкладке."],
     [/^Пошук у польських і латинських книгах на цьому.*/, 'The search in Polish and Latin books does not work on this computer.', "Поиск в книгах на польском и латыни на этом компьютере недоступен."],
     [/^«(.*)»: на цій вкладці прізвище.*/, '"$1": on this tab the surname is written in Latin letters, only letters and a hyphen.', "«$1» — на этой вкладке используйте только латинские буквы и дефис."], [/^«(.*)»: лише прізвище, одним словом, без імені\.$/, '"$1": only the surname, one word, without a given name.', "«$1» — введите только фамилию одним словом, без имени."],
     [/^Папку не знайдено: /, 'Folder not found: ', "Не найдена папка "], [/^У цій папці та в її підпапках немає сканів.*/, 'This folder and its subfolders hold no scans (jpg, png or PDF).', "В этой папке и её подпапках нет сканов JPG, PNG или PDF."],
@@ -1223,14 +1267,59 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   function renderOver() {
     if (Date.now() - OVT < 10000) return;
     OVT = Date.now();
-    api('/api/overview').then(function (d) { put('ovProg', overHtml(d)); }).catch(function (e) { put('ovProg', '<div class="err">' + esc(e.message) + '</div>'); });
-    api('/api/overview?finds=1').then(function (d) { put('ovNames', namesHtml(d)); }).catch(function (e) { put('ovNames', '<div class="err">' + esc(e.message) + '</div>'); });
+    var n = ++OVN, f = overQuery(), last = function (go) { return function (d) { if (n === OVN) go(d); }; };   // an answer to an older filter is dropped
+    api('/api/overview?' + f).then(last(function (d) { overFilter(d); put('ovProg', overHtml(d)); $('ovShelfBox').hidden = !d.books.all; put('ovShelf', shelfHtml(d)); }))
+      .catch(last(function (e) { put('ovProg', '<div class="err">' + esc(e.message) + '</div>'); }));
+    api('/api/overview?finds=1&' + f).then(last(function (d) { put('ovNames', namesHtml(d)); })).catch(last(function (e) { put('ovNames', '<div class="err">' + esc(e.message) + '</div>'); }));
+  }
+  // the filter: place null = all parishes, '' = books with no parish; kept over a reload like the tab
+  var OVN = 0, OVF = { place: null, from: '', to: '', undated: true }, OVSHUT = {};
+  try { var ovf = JSON.parse(sessionStorage.getItem('dhOver')); if (ovf) OVF = ovf; } catch (e) {}
+  function overQuery() {
+    return (OVF.place === null ? '' : 'place=' + encodeURIComponent(OVF.place) + '&') + 'from=' + OVF.from + '&to=' + OVF.to + '&undated=' + (OVF.undated ? 1 : 0);
+  }
+  function overOn() { return OVF.place !== null || OVF.from || OVF.to || !OVF.undated; }
+  function overFilter(d) {
+    $('ovFilt').hidden = !d.of;
+    var ps = d.places.slice(), own = OVF.place;
+    if (own !== null && !ps.some(function (p) { return same(own)(p[0]); })) ps.push([own, 0]);     // its last book is gone: the choice stays visible
+    put('ovPlace', '<option value="*">' + T('ov_allpl') + '</option>' + ps.map(function (p) {
+      return '<option value="=' + esc(p[0]) + '">' + (p[0] ? esc(p[0]) : T('ov_nopl')) + ' (' + nf.format(p[1]) + ')</option>';
+    }).join(''));
+    var sel = own === null ? '*' : '=' + ps.filter(function (p) { return same(own)(p[0]); })[0][0], act = document.activeElement;
+    if ($('ovPlace').value !== sel) $('ovPlace').value = sel;
+    if (act !== $('ovFrom')) $('ovFrom').value = OVF.from;
+    if (act !== $('ovTo')) $('ovTo').value = OVF.to;
+    $('ovUndated').checked = OVF.undated; $('ovReset').hidden = !overOn();
+  }
+  function setOver(k, v) {
+    if (OVF[k] === v) return;
+    OVF[k] = v;
+    try { sessionStorage.setItem('dhOver', JSON.stringify(OVF)); } catch (e) {}
+    $('ovReset').hidden = !overOn(); OVT = 0; renderOver();
+  }
+  function overYear(k) { return function (e) { var v = e.target.value.trim(); if (!v || /^\d{4}$/.test(v)) setOver(k, v); }; }   // a year half typed filters nothing yet
+  $('ovPlace').onchange = function (e) { setOver('place', e.target.value === '*' ? null : e.target.value.slice(1)); };
+  $('ovFrom').oninput = overYear('from'); $('ovTo').oninput = overYear('to');
+  $('ovUndated').onchange = function (e) { setOver('undated', e.target.checked); };
+  $('ovReset').onclick = function () { OVF = { place: null, from: '', to: '', undated: false }; $('ovFrom').value = $('ovTo').value = ''; setOver('undated', true); };
+  $('ovShelf').onclick = function (e) { var b = e.target.closest('[data-book]'); if (b) openBook(b.dataset.book); };
+  $('ovShelf').addEventListener('toggle', function (e) { if (e.target.dataset.pl !== undefined) OVSHUT[e.target.dataset.pl] = !e.target.open; }, true);
+  function shelfHtml(d) {
+    return '<div class="shelves">' + d.shelves.map(function (s) {
+      return '<details data-pl="' + esc(s.place) + '"' + (OVSHUT[s.place] ? '' : ' open') + '><summary>' + (s.place ? esc(s.place) : T('ov_nopl')) + ' <span class="muted num small">' + nf.format(s.books.length) + '</span></summary>' +
+        '<div style="overflow-x:auto"><table class="best"><thead><tr><th>' + T('ov_year') + '</th><th>' + T('ov_book') + '</th><th>' + T('ov_scans') + '</th></tr></thead><tbody>' + s.books.map(function (b) {
+          return '<tr><td class="num" style="white-space:nowrap">' + (b.year ? esc(b.year) : '<span class="muted" style="font-weight:400">' + T('ov_noyear') + '</span>') + '</td><td>' +
+            (b.id ? '<button class="lnk" data-book="' + esc(b.id) + '">' + esc(b.name) + '</button>' : esc(b.name)) + '</td><td class="num">' + nf.format(b.read) + ' / ' + nf.format(b.total) + '</td></tr>';
+        }).join('') + '</tbody></table></div></details>';
+    }).join('') + '</div>';
   }
   function overHtml(d) {
     var b = d.books, on = b.running + b.queued;
-    if (!b.all) return '<div class="empty"><p class="lead">' + T('ov_none') + '</p></div>';
+    if (!b.all) return '<div class="empty"><p class="lead">' + T(d.of ? 'ov_nomatch' : 'ov_none') + '</p></div>';
     return '<div class="card" style="margin-top:14px"><div class="head"><h2 class="num">' + nf.format(Math.floor(d.pct)) + '%</h2><span class="sp"></span><span class="muted num">' + T('ov_books', nf.format(b.all), nf.format(b.done)) + '</span></div>' +
       '<div class="bar" style="margin:12px 0"><i style="width:' + d.pct + '%"></i></div>' +
+      (b.all < d.of ? '<p class="num">' + T('ov_part', nf.format(b.all), nf.format(d.of)) + '</p>' : '') +
       '<p class="num">' + T('ov_pages', nf.format(d.read), nf.format(d.pages)) + '</p>' +
       '<p class="muted num">' + T('ov_wait', nf.format(b.running), nf.format(b.queued), nf.format(b.stopped), nf.format(b.error)) + '</p>' +
       (on && d.eta_s ? '<p style="margin-top:8px">' + T('r_eta', dur(d.eta_s)) + '</p>' : '') +
@@ -1998,8 +2087,23 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     $('bkCleanBox').hidden = !d.can_clean;
   }
   function openBook(id, keep) {
-    return api('/api/book?id=' + encodeURIComponent(id)).then(function (d) { renderBook(d); if (!keep && !$('dBook').open) { $('dBook').showModal(); $('bkNo').focus(); } }).catch(oops);
+    return api('/api/book?id=' + encodeURIComponent(id)).then(function (d) { renderBook(d); if (!keep) shelfFill(d); if (!keep && !$('dBook').open) { $('dBook').showModal(); $('bkNo').focus(); } }).catch(oops);
   }
+  function shelfOf() { return [$('bkPlace').value.trim(), $('bkYear').value.trim()]; }
+  function shelfFill(d) {
+    $('bkPlace').value = d.place; $('bkYear').value = d.year; $('bkSave').disabled = true;
+    $('bkPlaces').innerHTML = d.places.map(function (p) { return '<option value="' + esc(p) + '">'; }).join('');
+  }
+  $('bkShelf').oninput = function () { var v = shelfOf(); $('bkSave').disabled = v[0] === BK.place && v[1] === BK.year; };
+  $('bkShelf').onsubmit = function (e) {
+    e.preventDefault();
+    var v = shelfOf(), id = BK.id;
+    if ($('bkSave').disabled) return;
+    api('/api/shelf', { id: id, place: v[0], year: v[1] }).then(function (r) {
+      if (BK.id !== id) return;
+      BK.place = r.place; BK.year = r.year; shelfFill(BK); OVT = 0; if (VIEW === 'over') renderOver();
+    }).catch(oops);
+  };
   $('bkNo').onclick = function () { $('dBook').close(); };
   $('bkQ').onclick = function (e) {
     var b = e.target.closest('.qc'); if (!b || b.disabled || !BK) return;
