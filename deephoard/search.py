@@ -284,12 +284,11 @@ class FastSearch:
         for sn in sns:
             if sn not in self._kw:
                 fs_ = self.forms(sn)
-                if self.lang.code != "ru":
-                    # The keyword pass has a free end: a form scores at least as well as any form that extends it
-                    # (Kowalczuk >= Kowalczukowa: the extension's path cut after "k" leaves its last frames free), and a
-                    # tie keeps the earlier, shorter form. So the extensions never win: leave them out of the pass.
-                    # Same results, far fewer keywords for Polish case endings.
-                    fs_ = [f for f in fs_ if not any(g != f and f.startswith(g) for g in fs_)]
+                # The keyword pass has a free end: a form scores at least as well as any form that extends it
+                # (Kowalczuk >= Kowalczukowa: the extension's path cut after "k" leaves its last frames free), and a
+                # tie keeps the earlier, shorter form. So the extensions never win: leave them out of the pass.
+                # Same results, far fewer keywords (about a quarter is left for Russian surnames).
+                fs_ = V.shortest_forms(fs_, self.c2i)
                 self._kw[sn] = [(sn, f, e) for f in fs_ for e in [V.ext_of(f, self.c2i)] if e]
             out += self._kw[sn]
         return out

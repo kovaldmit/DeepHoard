@@ -86,6 +86,16 @@ def ext_of(s, c2i):
     return ext
 
 
+def shortest_forms(fs, c2i) -> list[str]:
+    """fs without the forms that merely extend an earlier form of the list (one that the reader's alphabet can spell):
+    with a free end on the line such a form never scores above the form it extends, and a tie keeps the earlier one."""
+    out = []
+    for f in fs:
+        if ext_of(f, c2i) and not any(f.startswith(g) for g in out):
+            out.append(f)
+    return out
+
+
 # ---------------------------------------------------------------- profiles
 
 def load_profile(sn: str, query: str | None = None) -> dict:
@@ -216,9 +226,17 @@ def split_best(lps, pairs, sn_forms, c2i, Cc, dev, hy_cls):
     los = sorted({j for _, j in pairs})
     pre_s, suf_s, plan = set(), set(), {}
     for sn, fs in sn_forms.items():
+        kept = {}  # first half -> the second halves already planned for it
         for f in fs:
             core = f[:-1] if f.endswith("ъ") else f
             for k in range(MINP, len(core) - MINP + 1):
+                # broken at the same place, a form that extends an earlier one never scores above it (the second half
+                # has a free end on its line) and a tie keeps the earlier one: only the ending's own breaks are new
+                qs = kept.setdefault(f[:k], [])
+                if any(f[k:].startswith(q) for q in qs):
+                    continue
+                if ext_of(f, c2i):
+                    qs.append(f[k:])
                 pre_s.add(f[:k])
                 suf_s.add(f[k:])
                 plan.setdefault(sn, []).append((f, k))
