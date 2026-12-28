@@ -1139,7 +1139,8 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   };
   var PL = { book: [['книга', 'книги', 'книг'], ['book', 'books'], ['boek','boeken'], ['книга', 'книги', 'книг']] };
   // server messages, English and Russian
-  var ERR_EN = [[/^Рік пишемо чотирма цифрами: 1865 або 1865-1870\.$/, 'Write the year with four digits: 1865 or 1865-1870.', "Год пишем четырьмя цифрами: 1865 или 1865-1870."], [/^Спершу встановіть програму на вкладці.*/, 'Install the program on the Home tab first.', "Сначала установите программу на главной вкладке."],
+  var ERR_EN = [[/^Таблиця відкрита в іншій програмі.*/, 'The table is open in another program. Close it there and press again.', "Таблица открыта в другой программе. Закройте её там и нажмите ещё раз."],
+    [/^Рік пишемо чотирма цифрами: 1865 або 1865-1870\.$/, 'Write the year with four digits: 1865 or 1865-1870.', "Год пишем четырьмя цифрами: 1865 или 1865-1870."], [/^Спершу встановіть програму на вкладці.*/, 'Install the program on the Home tab first.', "Сначала установите программу на главной вкладке."],
     [/^Пошук у польських і латинських книгах на цьому.*/, 'The search in Polish and Latin books does not work on this computer.', "Поиск в книгах на польском и латыни на этом компьютере недоступен."],
     [/^«(.*)»: на цій вкладці прізвище.*/, '"$1": on this tab the surname is written in Latin letters, only letters and a hyphen.', "«$1» — на этой вкладке используйте только латинские буквы и дефис."], [/^«(.*)»: лише прізвище, одним словом, без імені\.$/, '"$1": only the surname, one word, without a given name.', "«$1» — введите только фамилию одним словом, без имени."],
     [/^Папку не знайдено: /, 'Folder not found: ', "Не найдена папка "], [/^У цій папці та в її підпапках немає сканів.*/, 'This folder and its subfolders hold no scans (jpg, png or PDF).', "В этой папке и её подпапках нет сканов JPG, PNG или PDF."],
