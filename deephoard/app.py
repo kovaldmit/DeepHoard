@@ -1811,23 +1811,9 @@ def marks_rev(jid: str) -> int:
     return _MARKS_REV.get(jid, 0)
 
 
-_YES: dict[str, dict[str, set[str]]] | None = None   # confirmed finds: job -> surname -> page images; None = make again
-
-
 def yes_marks(jid: str) -> dict[str, set[str]]:
-    """The confirmed finds of one book, by surname in lower case: one pass over all marks after a change, not one per
-    book. A copy: the caller may use it outside the lock."""
-    global _YES
-    with LOCK:
-        if _YES is None:
-            idx: dict[str, dict[str, set[str]]] = {}
-            for k, v in load_marks().items():
-                if isinstance(v, dict) and v.get("status") == "yes":
-                    parts = k.split("|", 2)
-                    if len(parts) == 3:
-                        idx.setdefault(parts[0], {}).setdefault(parts[1], set()).add(parts[2])
-            _YES = idx
-        return {q: set(s) for q, s in _YES.get(jid, {}).items()}
+    """The confirmed finds of one book: surname in lower case -> keys of the finds. A copy."""
+    return {q: {k for k, m in ms.items() if m.get("status") == "yes"} for q, ms in book_marks(jid).items()}
 
 
 def load_marks() -> dict:
@@ -1840,13 +1826,24 @@ def load_marks() -> dict:
     return _MARKS
 
 
+_BOOK_KEYS: dict[str, list[str]] | None = None   # book -> the keys of its marks; None = make again
+
+
 def book_marks(jid: str) -> dict[str, dict[str, dict]]:
-    """All marks and notes of one book: surname in lower case -> key of the find -> {"status", "note"}. A copy."""
+    """All marks and notes of one book: surname in lower case -> key of the find -> {"status", "note"}. One pass over
+    all marks after a change, not one per book. A copy: the caller may use it outside the lock."""
+    global _BOOK_KEYS
     out: dict[str, dict[str, dict]] = {}
     with LOCK:
-        for k, v in load_marks().items():
-            parts = k.split("|", 2)
-            if parts[0] == jid and len(parts) == 3 and isinstance(v, dict):
+        marks = load_marks()
+        if _BOOK_KEYS is None:
+            idx: dict[str, list[str]] = {}
+            for k in marks:
+                idx.setdefault(k.split("|", 1)[0], []).append(k)
+            _BOOK_KEYS = idx
+        for k in _BOOK_KEYS.get(jid, ()):
+            parts, v = k.split("|", 2), marks[k]
+            if len(parts) == 3 and isinstance(v, dict):
                 out.setdefault(parts[1], {})[parts[2]] = dict(v)
     return out
 
@@ -1861,7 +1858,7 @@ def get_mark(jid: str, q: str, image: str) -> dict:
 
 
 def set_mark(jid: str, q: str, image: str, status: str | None = None, note: str | None = None) -> dict:
-    global _YES
+    global _BOOK_KEYS
     if not jid or not q or not image:
         raise ValueError("Недостатньо даних для збереження статусу.")
     if jid not in JOBS.jobs and not OV.outside_batch(OUT, jid):
@@ -1869,6 +1866,7 @@ def set_mark(jid: str, q: str, image: str, status: str | None = None, note: str 
     with LOCK:
         marks = load_marks()
         k = mark_key(jid, q, image)
+        had = k in marks
         if status is not None:
             status = str(status).strip()
             if status not in ("", "yes", "no", "doubt"):
@@ -1879,14 +1877,59 @@ def set_mark(jid: str, q: str, image: str, status: str | None = None, note: str 
         else:
             marks.pop(k, None)
         _MARKS_REV[jid] = marks_rev(jid) + 1
-        _YES = None
+        if had != (k in marks):                       # a new status or note of the same find changes no keys
+            _BOOK_KEYS = None
         write_private(MARKS_FILE, json.dumps(marks, ensure_ascii=False))
+    export_soon()
     return res
+
+
+_EXPORT_T: threading.Timer | None = None
+_EXPORT_FIRST = 0.0                  # the first mark not yet in finds.csv
+_EXPORT_L = threading.Lock()
+EXPORT_QUIET, EXPORT_MAX = 60.0, 120.0
+
+
+def export_soon() -> None:
+    """Rewrite finds.csv after marks change: a minute after the last one, and during a long run of marks at most two
+    minutes after the first (the table is read again from every book, which is not done for every mark)."""
+    global _EXPORT_T, _EXPORT_FIRST
+    now = time.time()
+    with _EXPORT_L:
+        if _EXPORT_T is None:
+            _EXPORT_FIRST = now
+        else:
+            _EXPORT_T.cancel()
+        _EXPORT_T = threading.Timer(max(0.0, min(now + EXPORT_QUIET, _EXPORT_FIRST + EXPORT_MAX) - now), _export_marks)
+        _EXPORT_T.daemon = True
+        _EXPORT_T.start()
+
+
+def _export_marks() -> None:
+    global _EXPORT_T
+    with _EXPORT_L:
+        if _EXPORT_T is threading.current_thread():   # not a newer timer, set while this one was going off
+            _EXPORT_T = None
+    export_all()
+
+
+def export_if_stale() -> None:
+    """At start: marks set less than a minute before the program closed, or while the table was open in Excel, are not in
+    finds.csv yet."""
+    try:
+        stale = MARKS_FILE.stat().st_mtime > (FINDS.stat().st_mtime if FINDS.exists() else 0)
+    except OSError:
+        return
+    if stale:
+        try:
+            export_all()
+        except Exception as e:  # the table is made again after the next mark or book anyway
+            print(f"finds.csv: {e}", flush=True)
 
 
 def drop_marks(jid: str) -> None:
     """Forget the marks of a deleted book."""
-    global _YES
+    global _BOOK_KEYS
     with LOCK:
         marks = load_marks()
         gone = [k for k in marks if k.startswith(f"{jid}|")]
@@ -1894,7 +1937,7 @@ def drop_marks(jid: str) -> None:
             for k in gone:
                 del marks[k]
             _MARKS_REV[jid] = marks_rev(jid) + 1
-            _YES = None
+            _BOOK_KEYS = None
             write_private(MARKS_FILE, json.dumps(marks, ensure_ascii=False))
 
 
@@ -2412,7 +2455,8 @@ class Jobs:
                  live=sum(b["above_5pct"] for v in part.values() for b in v["per_book"].values()) if part else None,
                  finds=f_act, skip=[q for q in skipped(j) if q.lower() in act_low],
                  queries=[q for q in j["queries"] if q.lower() in act_low],
-                 can_clean=can_clean(j), read=bool(j.get("searched")), paused=bool(j.get("paused_by_switch")))
+                 can_clean=can_clean(j), read=bool(j.get("searched")), paused=bool(j.get("paused_by_switch")),
+                 closed=frame_ranges(b.get("closed")) if b else "")
         if j["status"] in ("running", "stopping"):
             x["tail"] = self.tail(j, 1)
         return x
@@ -2461,7 +2505,7 @@ class Jobs:
         return {"id": jid, "name": j["name"], "queries": qs, "thr5": thr5,
                 "thr2": thr2, "note": s.get("note", "")}
 
-    ROWS_KEPT = 100_000                  # lines kept in memory, about 55 MB; the ones used longest ago go first
+    ROWS_KEPT = 100_000                  # lines kept in memory, about 75 MB; the ones used longest ago go first
 
     def lines(self, jid: str, q: str, limit: int) -> list[tuple]:
         """The first `limit` lines of one surname in one book, read once and kept while its file and crops stay the same.
@@ -2496,10 +2540,12 @@ class Jobs:
                         break
                     r = json.loads(line)
                     c = str(r.get("crop") or "") if live else f"{k:03d}.jpg"
+                    bb, sx = r.get("bbox"), r.get("span_x")    # the red box of the crop, in pixels of the panel
+                    box = (min(sx), bb[1] - 4, max(sx), bb[3] + 4) if bb and sx and len(bb) == 4 and len(sx) == 2 else ()
                     out.append((r["score"], r["frame"], r["image"], bool(origin(j, r["frame"])), r.get("text", ""),
                                 tuple(r.get("mark") or (0, 0)), r.get("form", ""), r.get("top") == "split",
                                 bool((r.get("trap") or {}).get("demoted")), f"{safe}_crops/{c}" if c in crops else "",
-                                r.get("mid") or r["image"] or r["frame"]))   # "mid": one more find of the same page
+                                r.get("mid") or r["image"] or r["frame"], box))   # "mid": one more find of the same page
         except (OSError, ValueError):
             return out                                       # a file being written: not kept
         with self.rlock:
@@ -2512,12 +2558,24 @@ class Jobs:
 
     def rows(self, jid: str, q: str, limit: int = 600) -> list[dict]:
         out = []
-        for k, (sc, frame, image, org, text, mark, form, split, trap, crop, key) in enumerate(self.lines(jid, q, limit)):
+        for k, (sc, frame, image, org, text, mark, form, split, trap, crop, key, box) in enumerate(self.lines(jid, q, limit)):
             mk = get_mark(jid, q, key)
             out.append({"rank": k + 1, "score": sc, "frame": frame, "image": image, "key": key, "origin": org,
                         "text": text, "mark": list(mark), "form": form, "split": split, "trap": trap,
-                        "mark_st": mk.get("status", ""), "note": mk.get("note", ""), "log": mk.get("log", []), "crop": crop})
+                        "mark_st": mk.get("status", ""), "note": mk.get("note", ""), "log": mk.get("log", []), "crop": crop, "box": list(box)})
         return out
+
+    def has_find(self, jid: str, q: str, image: str) -> bool:
+        """Is there a find of this surname with this key (the page image, or "mid" for one more find of the page)?"""
+        try:
+            with self.rows_file(self.jobs[jid], q).open(encoding="utf-8") as f:
+                for line in f:
+                    r = json.loads(line)
+                    if (r.get("mid") or r.get("image") or r.get("frame") or "") == image:
+                        return True
+        except (OSError, ValueError):
+            pass
+        return False
 
     def image(self, jid: str, kind: str, name: str) -> Path | None:
         j = self.jobs.get(jid)
@@ -2575,9 +2633,21 @@ def book_folder(title: str) -> str:
     return name if len(name) <= 60 else name[:52] + "_" + hashlib.sha1(title.encode("utf-8")).hexdigest()[:7]
 
 
+class Wake:
+    """One event for each download loop: set() wakes them all, each loop waits for and clears its own."""
+
+    def __init__(self, lanes):
+        self.ev = {lane: threading.Event() for lane in lanes}
+
+    def set(self) -> None:
+        for e in self.ev.values():
+            e.set()
+
+
 class Books:
-    """The "download a book" page: files of Wikimedia Commons and films of FamilySearch, fetched one after another
-    into <out>/books/<book>/ (a PDF is laid out into pages there). The list is kept in <out>/app/books.json."""
+    """The "download a book" page: files of Wikimedia Commons and films of FamilySearch, one book at a time per site
+    (the two sites download side by side), into <out>/books/<book>/ (a PDF is laid out into pages there). The list is
+    kept in <out>/app/books.json."""
 
     def __init__(self):
         self.items: dict[str, dict] = {}
@@ -2590,16 +2660,22 @@ class Books:
                 b["status"] = "queued" if b["status"] == "running" else "stopped"
         for k, b in enumerate(sorted(self.items.values(), key=lambda b: b.get("created", 0))):
             b.setdefault("order", 100000 + k)
-        self.proc: subprocess.Popen | None = None
-        self.cur: str | None = None
+        # one download per site at a time; procs: the child of a download (only a PDF being laid out has one)
+        self.procs: dict[str, subprocess.Popen | None] = {"fs": None, "wiki": None}
         self.listing: dict[str, dict] = {}       # file url -> file, of the links checked in this session
         self.films: dict[str, list] = {}         # film -> image ids, of the films checked in this session
         try:
             self.cookie = FS_COOKIE.read_text(encoding="utf-8").strip()
         except OSError:
             self.cookie = ""
-        self.wake = threading.Event()
-        threading.Thread(target=self.loop, daemon=True).start()
+        self.wake = Wake(("fs", "wiki"))
+        self.dls: dict = {}                      # book id -> (key, deque of (time, done)) for the time left
+        for lane in ("fs", "wiki"):              # FamilySearch and Wikimedia are different sites: they download side by side
+            threading.Thread(target=self.loop, args=(lane,), daemon=True).start()
+
+    @staticmethod
+    def lane(b: dict) -> str:
+        return "fs" if b.get("kind") == "fs" else "wiki"
 
     def save(self) -> None:
         APP.mkdir(parents=True, exist_ok=True)
@@ -2608,8 +2684,6 @@ class Books:
         replace(tmp, BOOKS_FILE)
 
     # FamilySearch session: the person signs in in their own browser and pastes the session here (fs_paste)
-    dl: deque = deque()
-    dl_key = None
 
     def fs_state(self) -> str:
         return "in" if self.cookie else "out"
@@ -2738,8 +2812,9 @@ class Books:
                 b.pop("paused_by_switch", None)
                 if b["status"] == "running":
                     b["status"] = "stopping"
-                    if self.proc:
-                        threading.Thread(target=kill_tree, args=(self.proc,), daemon=True).start()
+                    pr = self.procs[self.lane(b)]
+                    if pr:
+                        threading.Thread(target=kill_tree, args=(pr,), daemon=True).start()
                 elif b["status"] == "queued":
                     b["status"] = "stopped"
             elif action == "run":
@@ -2765,26 +2840,64 @@ class Books:
             if self.items.get(b["id"]) is not b or b["status"] != "queued":
                 return                                    # deleted or stopped in the meantime
             b.update(status="running", error="", stage="download")
-            self.cur = b["id"]
+            lane = self.lane(b)
             self.save()
 
         def hold(pr: subprocess.Popen) -> None:           # a stop pressed while the child was being started kills it
             with LOCK:
-                self.proc = pr
+                self.procs[lane] = pr
                 if stopped():
                     threading.Thread(target=kill_tree, args=(pr,), daemon=True).start()
         try:
             d.mkdir(parents=True, exist_ok=True)
             if b["kind"] == "fs":
+                closed_film = ("FamilySearch не пускає: вхід застарів або ця плівка відкрита не всім. Увійдіть ще раз; "
+                               "якщо не допоможе, плівку можна дивитися лише в читальні FamilySearch.")
+                # run: refused frames since the last one that came; ok: the last frame of this film that is on the disk
+                # sure: how many of b["closed"] a check has confirmed
+                b["closed"], run, ok, sure = [], 0, "", 0
+
+                def check() -> None:                       # an expired session, a 429, no connection: stop here
+                    try:
+                        F.fs_probe(self.cookie, ok)
+                    except Exception:                      # the frames refused since the last check may not be closed ones
+                        del b["closed"][sure:]
+                        raise
                 for i, apid in enumerate(b["frames"]):
                     dst = d / f"{b['film']}_{b['first'] + i:05d}.jpg"
                     if stopped():
                         raise F.Stop
-                    if not dst.exists():
-                        F.fs_frame(apid, self.cookie, dst)
+                    if dst.exists():
+                        ok = apid
+                    else:
+                        try:
+                            F.fs_frame(apid, self.cookie, dst)
+                            run, ok = 0, apid
+                        except F.LoggedOut:
+                            # a film may have closed frames among open ones (a lock in FamilySearch): when the site
+                            # still gives a picture of this film that came before (`ok`; before any has come, when it
+                            # still opens an open film), only this frame is closed, and the rest of the film goes on.
+                            # This is tried on the 1st, 11th, 21st... refused frame of a run: the session may expire
+                            # meanwhile, or the site may stop giving pictures. 20 refused frames before any open one:
+                            # the film is closed whole.
+                            run += 1
+                            if not ok and run >= 20:
+                                b["closed"] = []           # not "skipped frames": the error speaks of the whole film
+                                raise F.LoggedOut(closed_film)
+                            if not self.cookie:
+                                raise
+                            if run % 10 == 1:
+                                check()
+                                sure = len(b["closed"]) + 1
+                            b["closed"].append(b["first"] + i)
                         b["done"] = i + 1
                         F.fs_pause(stopped)
                     b["done"] = i + 1
+                if run and run % 10 != 1:                  # the film ends in refused frames: closed, or expired meanwhile?
+                    check()
+                if b["closed"] and len(b["closed"]) == len(b["frames"]):
+                    b["closed"] = []
+                    raise F.LoggedOut(closed_film)
             else:
                 for i, f in enumerate(b["files"]):
                     name = re.sub(r'[\\/:*?"<>|]', "_", f["title"]) or "file"
@@ -2823,15 +2936,17 @@ class Books:
                 except Exception as e:  # noqa: BLE001
                     status, err = "error", str(e) or type(e).__name__
             b.update(status=status, error=err)
-            self.proc, self.cur = None, None
+            self.procs[lane] = None
+            self.dls.pop(b["id"], None)
             self.save()
 
-    def loop(self) -> None:
+    def loop(self, lane: str) -> None:
         while True:
-            self.wake.wait(timeout=3)
-            self.wake.clear()
+            self.wake.ev[lane].wait(timeout=3)
+            self.wake.ev[lane].clear()
             with LOCK:
-                todo = sorted((b for b in self.items.values() if b["status"] == "queued"), key=lambda b: b.get("order", 0))
+                todo = sorted((b for b in self.items.values() if b["status"] == "queued" and self.lane(b) == lane),
+                              key=lambda b: b.get("order", 0))
             if todo and todo[0]["id"] in self.items:
                 try:
                     self.run_one(todo[0])
@@ -2839,9 +2954,10 @@ class Books:
                     with LOCK:
                         stop = todo[0]["status"] in ("stopping", "stopped")
                         todo[0].update(status="stopped" if stop else "error", error="" if stop else str(e) or type(e).__name__)
-                        self.proc, self.cur = None, None
+                        self.procs[lane] = None
+                        self.dls.pop(todo[0]["id"], None)
                     time.sleep(3)
-                self.wake.set()
+                self.wake.ev[lane].set()
 
     def entry(self, b: dict) -> dict:
         x = {k: b.get(k) for k in ("id", "kind", "name", "status", "error", "order")}
@@ -2849,19 +2965,32 @@ class Books:
         if b.get("stage") == "pdf" and b["status"] != "done":
             d["done"], d["total"] = pdf_progress(Path(b["dir"]))
         if b["status"] == "running" and d["total"]:           # time left: the speed of the last two minutes
-            now, key = time.time(), (b["id"], d["stage"], d["unit"])
-            if self.dl_key != key:
-                self.dl_key = key
-                self.dl.clear()
-            if not self.dl or self.dl[-1][1] != d["done"] or now - self.dl[-1][0] >= 2:
-                self.dl.append((now, d["done"] or 0))
-            while now - self.dl[0][0] > 120:
-                self.dl.popleft()
-            t0, n0 = self.dl[0]
+            now, key = time.time(), (d["stage"], d["unit"])
+            k, dl = self.dls.get(b["id"], (None, None))
+            if k != key or dl is None:
+                dl = deque()
+                self.dls[b["id"]] = (key, dl)
+            if not dl or dl[-1][1] != d["done"] or now - dl[-1][0] >= 2:
+                dl.append((now, d["done"] or 0))
+            while now - dl[0][0] > 120:
+                dl.popleft()
+            t0, n0 = dl[0]
             if now - t0 >= 8 and (d["done"] or 0) > n0:
                 d["eta_s"] = round((d["total"] - d["done"]) * (now - t0) / (d["done"] - n0))
-        x.update(phase="download", download=d, path=b["dir"], skip=skipped(b), queries=wanted(b), can_clean=False)
+        x.update(phase="download", download=d, path=b["dir"], skip=skipped(b), queries=wanted(b), can_clean=False,
+                 closed=frame_ranges(b.get("closed")))
         return x
+
+
+def frame_ranges(nums) -> str:
+    """269, 270, 271, 272, 300 -> "269-272, 300": the closed frames of a film, as the page shows them."""
+    out, nums = [], sorted(set(nums or []))
+    for n in nums:
+        if out and out[-1][1] == n - 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in out)
 
 
 BOOKS: Books
@@ -3274,6 +3403,7 @@ def export_all(must: bool = False) -> Path:
     """All finds above the lower threshold as one table (opens in Excel), with the person's marks and notes; rewritten
     after every finished book. A confirmed find and one with a note go in whatever their score, also when its surname
     has been taken off the list since. must: an error when the table could not be written (it is open in Excel)."""
+    t0 = time.time()
     rows = []
     with LOCK:
         jobs = sorted(JOBS.jobs.values(), key=lambda j: j.get("order", 0))
@@ -3330,6 +3460,10 @@ def export_all(must: bool = False) -> Path:
                 w.writerow(["Книга", "Прізвище", "Рівень", "Оцінка", "Кадр", "Прочитаний рядок", "Позначка", "Нотатка", "Файл сторінки"])
                 w.writerows(rows)
             os.replace(tmp, FINDS)
+            try:                                      # as old as its data: a mark set meanwhile is newer (export_if_stale)
+                os.utime(FINDS, (t0, t0))
+            except OSError:
+                pass
     except OSError:                                   # the table is open in Excel: it is rewritten next time
         if must:
             raise ValueError("Таблиця відкрита в іншій програмі. Закрийте її там і натисніть ще раз.") from None
@@ -3420,7 +3554,9 @@ MCP_TOOLS = [
      "Do this only when the person asked for it.", "inputSchema": _obj({"id": _ID}, ["id"])},
     {"name": "get_finds", "description": "The finds, best first: level (sure / maybe / weak), score, book, frame, the line as the "
      "model read it, the files of the line crop and of the whole page - open the images to verify, the reading is only "
-     "a hint - and original_url, the frame on FamilySearch or Wikimedia ('' for scans from a folder). With `id`, one book; without it, all books. Without `surname`, the counts per surname. "
+     "a hint - and original_url, the frame on FamilySearch or Wikimedia ('' for scans from a folder). Each find also has "
+     "`image` (its key for set_mark), `mark` (yes = the person or an agent confirmed it, no = false, '' = not checked) "
+     "and `note`. With `id`, one book; without it, all books. Without `surname`, the counts per surname. "
      "A book that is still being read gives the finds so far.",
      "inputSchema": _obj({"id": _ID, "surname": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}})},
     {"name": "overview", "description": "All books of all searches together, also those read by queues outside the program (get_finds "
@@ -3430,10 +3566,19 @@ MCP_TOOLS = [
     {"name": "review_finds", "description": "Finds of all books of all searches, best first, chosen by parish, years, book, surname and "
      "by what the person said about them (check): each with level, score, parish, year, the line as the model read it, the "
      "person's note, the history of checks, crop_file, page_file and original_url ('' when unknown). `total` counts all that "
-     "match; take the next ones with `offset`. Read only: the marks are made by the person in the program.",
+     "match; take the next ones with `offset`. To mark one, take its `id` and `image` from get_finds and call set_mark.",
      "inputSchema": _obj({**_PICK, "surname": {"type": "string"},
                           "check": {"type": "string", "enum": ["unchecked", "confirmed", "doubtful", "rejected"]},
                           "limit": {"type": "integer", "minimum": 1, "maximum": 200}, "offset": {"type": "integer", "minimum": 0}})},
+    {"name": "set_mark", "description": "Record the verdict on a find after you looked at its image yourself: status yes "
+     "(our person), doubt (doubtful), no (not ours, a wrong reading), '' (not checked). `note` (up to 300 characters) is for everything else, "
+     "e.g. 'unreadable', 'entered in the tree', who it is. Give only what changes: without `status` the status stays, "
+     "without `note` the note stays. A new note replaces the old one: if the find has a note, keep its text "
+     "and add yours. The same mark shows in the program, in get_finds and in finds.csv; a confirmed find counts as sure. "
+     "Nothing is deleted. `id` is the book (the `id` of a find), `image` comes from get_finds.",
+     "inputSchema": _obj({"id": _ID, "surname": {"type": "string"}, "image": {"type": "string"},
+                          "status": {"type": "string", "enum": ["yes", "doubt", "no", ""]}, "note": {"type": "string", "maxLength": 300}},
+                         ["id", "surname", "image"])},
     {"name": "set_power", "description": "How much of the computer the search takes: auto (half while the person is at the "
      "computer, all when away), low, half, max, pause.",
      "inputSchema": _obj({"level": {"type": "string", "enum": ["auto", "low", "half", "max", "pause"]}}, ["level"])},
@@ -3441,10 +3586,11 @@ MCP_TOOLS = [
 MCP_ABOUT = ("DeepHoard finds handwritten surnames in scanned pre-revolutionary registers (Russian-language Cyrillic "
              "handwriting). Usual work: set_surnames; choose books (list_folder, find_wikimedia, list_wikimedia, "
              "check_familysearch) and add them (add_folder / add_wikimedia / add_familysearch); order them with move; watch "
-             "status; then get_finds and verify every find on the image yourself. A find is a candidate line, not a proven "
-             "record. Signing in to FamilySearch and accepting its risk are done only by the person, in the program. Polish and "
-             "Latin books have a tab of their own: the person opens it in the program, then the surnames, the added books and "
-             "the finds are those of that tab (status: tab = latin; latin_ready says whether it can search here). "
+             "status; then get_finds and verify every find on the image yourself, and record what you saw with set_mark. "
+             "A find is a candidate line, not a proven record. Signing in to FamilySearch and accepting its risk are done only "
+             "by the person, in the program. Polish and Latin books have a tab of their own: the person opens it in the "
+             "program, then the surnames, the added books and the finds are those of that tab (status: tab = latin; "
+             "latin_ready says whether it can search here). "
              "overview and review_finds look over all searches at once and by parish, year and check.")
 
 
@@ -3575,7 +3721,8 @@ def mcp_call(name: str, a: dict) -> object:
             rows.append({"level": "sure" if (r.get("mark_st") == "yes" or r["score"] >= sm["thr2"]) else "maybe" if r["score"] >= sm["thr5"] else "weak",
                          "score": round(r["score"], 3), "book": r["book"], "id": r["job"], "frame": r["frame"], "read_as": r["text"],
                          "crop_file": str(JOBS.dir(JOBS.jobs[r["job"]]) / r["crop"]) if r["crop"] else "", "page_file": str(page or ""),
-                         "original_url": origin(JOBS.jobs[r["job"]], r["frame"])})
+                         "original_url": origin(JOBS.jobs[r["job"]], r["frame"]),
+                         "image": r["key"], "mark": r.get("mark_st", ""), "note": r.get("note", "")})
         return {"surname": a["surname"], "finds": rows}
     if name == "get_finds":
         jid = str(a["id"])
@@ -3594,12 +3741,28 @@ def mcp_call(name: str, a: dict) -> object:
             rows.append({"rank": r["rank"], "level": "sure" if (r.get("mark_st") == "yes" or r["score"] >= sm["thr2"]) else "maybe" if r["score"] >= sm["thr5"] else "weak",
                          "score": round(r["score"], 3), "frame": r["frame"], "read_as": r["text"],
                          "crop_file": str(d / r["crop"]) if r["crop"] else "", "page_file": str(page or ""),
-                         "original_url": origin(JOBS.jobs[jid], r["frame"])})
+                         "original_url": origin(JOBS.jobs[jid], r["frame"]),
+                         "image": r["key"], "mark": r.get("mark_st", ""), "note": r.get("note", "")})
         return {"book": sm["name"], "surname": a["surname"], "finds": rows}
     if name == "overview":
         return mcp_overview(a)
     if name == "review_finds":
         return mcp_review(a)
+    if name == "set_mark":
+        jid, img, st, note = str(a["id"]), str(a["image"]), a.get("status"), a.get("note")
+        if st not in (None, "", "yes", "doubt", "no"):
+            raise ValueError("status must be yes, doubt, no or ''")
+        if st is None and note is None:
+            raise ValueError("give `status`, `note` or both")
+        if jid not in JOBS.jobs:
+            raise ValueError("no such book")
+        j = JOBS.jobs[jid]                            # also a surname taken off this book: get_finds still gives its finds
+        names = [*j["queries"], *(j.get("searched") or []), *(j.get("tried") or [])]
+        q = next((x for x in names if x.lower() == str(a["surname"]).lower()), "")
+        if not q or not JOBS.has_find(jid, q, img):
+            raise ValueError("no such find in this book: take `id`, `surname` and `image` from get_finds")
+        res = set_mark(jid, q, img, st, note)
+        return {"id": jid, "surname": q, "image": img, "mark": res["status"], "note": res["note"]}
     if name == "set_power":
         POWER.set(str(a["level"]))
         return {"power": POWER.mode}
@@ -4411,7 +4574,7 @@ def relaunch(args: list[str]) -> None:
 
 
 def stop_all() -> None:
-    for p in (JOBS.proc if "JOBS" in globals() else None, BOOKS.proc if "BOOKS" in globals() else None, INSTALL.proc,
+    for p in (JOBS.proc if "JOBS" in globals() else None, *(BOOKS.procs.values() if "BOOKS" in globals() else ()), INSTALL.proc,
               DEVICE.proc):
         if p is not None:
             kill_tree(p)
@@ -4498,6 +4661,9 @@ def main() -> None:
     threading.Thread(target=SENSORS.watch, args=(searching,), daemon=True).start()
     threading.Thread(target=watch_books, daemon=True).start()
     threading.Timer(6, late_files).start()
+    t = threading.Timer(20, export_if_stale)
+    t.daemon = True
+    t.start()
     atexit.register(stop_all)
     DEVICE.probe_async()
     url = f"http://localhost:{httpd.server_address[1]}/"

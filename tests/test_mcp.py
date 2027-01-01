@@ -87,6 +87,18 @@ class Agent(unittest.TestCase):
         self.assertEqual((s["sure"], s["confirmed"], s["doubtful"], s["rejected"], s["unchecked"]), (3, 1, 1, 0, 1))
         self.assertEqual([b["book"] for b in self.call("overview", parish="Новый Двор")[0]["books"]], ["run/b2"])
 
+    def test_set_mark(self):
+        app.JOBS.jobs["j1"] = {"queries": ["Корко"]}
+        app.JOBS.has_find = lambda jid, q, img: (jid, q, img) == ("j1", "Корко", "1_R.jpg")
+        a = {"id": "j1", "surname": "корко", "image": "1_R.jpg"}
+        with mock.patch.object(app, "write_private"), mock.patch.object(app, "export_soon"), mock.patch.object(app, "_BOOK_KEYS", None):
+            self.assertEqual(self.call("set_mark", **a, status="doubt")[0]["mark"], "doubt")
+            d, err = self.call("set_mark", **a, note="unreadable")
+            self.assertEqual((err, d["mark"], d["note"]), (False, "doubt", "unreadable"))
+            self.assertEqual([h["status"] for h in app.get_mark("j1", "Корко", "1_R.jpg")["log"]], ["doubt", "doubt"])
+            for bad in ({**a, "status": "maybe"}, a, {**a, "status": "yes", "image": "2_R.jpg"}):
+                self.assertTrue(self.call("set_mark", **bad)[1], bad)
+
     def test_wrong_arguments(self):
         for name, a in (("review_finds", {"check": "yes"}), ("overview", {"book": "run/none"}), ("overview", {"year_from": 65})):
             self.assertTrue(self.call(name, **a)[1], a)

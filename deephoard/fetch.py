@@ -9,7 +9,8 @@ Retry-After) is obeyed. No ways around their limits.
 FamilySearch: the person signs in themselves in a browser window that the program opens with its own profile; the
 program never sees the password, it reads the session cookies of that window (Chrome DevTools protocol on a local
 port) and then asks for the frames one by one with pauses. FamilySearch's terms do not allow automated downloading:
-the page says so before the first download, and the download stops at the first refusal (401 / 403 / 429).
+the page says so before the first download. Closed frames (401 / 403 while the session still works) are skipped; the
+download stops at a 429, when the session has expired and when the film is closed whole.
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlencode, urljoin, urlparse
 
 UA = "DeepHoard/1.0 (https://github.com/DenisGradov/DeepHoard)"
 WIKI_HOSTS = (".wikimedia.org", ".wikisource.org", ".wikipedia.org")
@@ -224,6 +225,12 @@ def fs_get(url: str, cookie: str, timeout: int = 90) -> bytes:
             raise Refused("FamilySearch просить зупинитися (забагато запитів). Зачекайте кілька годин і натисніть «Продовжити».") from e
         if e.code == 404:
             raise ValueError("FamilySearch не знає такої плівки. Перевірте номер.") from e
+        if 300 <= e.code < 400:
+            # where the refused redirect led: the scheme and the host only, the rest of a signed link stays out of the log
+            to = (e.headers.get("Location") if e.headers else "") or ""
+            u = urlparse(urljoin(url, to))
+            if to and u.hostname:
+                raise RuntimeError(f"FamilySearch відповів помилкою {e.code}: переспрямування на {u.scheme}://{u.hostname}") from e
         raise RuntimeError(f"FamilySearch відповів помилкою {e.code}") from e
     except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
         raise RuntimeError(f"немає зв'язку з FamilySearch: {getattr(e, 'reason', e)}") from e
@@ -237,10 +244,20 @@ def fs_session_ok(cookie: str) -> bool:
         return False
 
 
+def fs_probe(cookie: str, apid: str = "") -> None:
+    """Passes when FamilySearch still serves this session, else raises its answer (LoggedOut, 429, ...). apid: a frame
+    of the film in hand that has already come - its picture is asked for again, so a site that has stopped giving
+    pictures (while it still answers about films) is not taken for a run of closed frames. Without it: an open film."""
+    if apid:
+        fs_picture(apid, cookie)
+    else:
+        fs_get(f"{DAS}/dgs:007812391", cookie, 30)
+
+
 def fs_session_gone(cookie: str) -> bool:
     """FamilySearch itself refuses this session on an open film (not a closed film, not a broken connection)."""
     try:
-        fs_get(f"{DAS}/dgs:007812391", cookie, 30)
+        fs_probe(cookie)
         return False
     except LoggedOut:
         return True
@@ -267,10 +284,15 @@ def fs_film(kind: str, ident: str, cookie: str) -> dict:
     return {"film": name, "frames": [c["apid"] for c in kids]}
 
 
-def fs_frame(apid: str, cookie: str, dest: Path) -> None:
+def fs_picture(apid: str, cookie: str) -> bytes:
     data = fs_get(f"{DAS}/{apid}/dist.jpg", cookie, 180)
     if data[:2] != b"\xff\xd8":
         raise LoggedOut("FamilySearch віддав не знімок, а сторінку входу. Увійдіть ще раз.")
+    return data
+
+
+def fs_frame(apid: str, cookie: str, dest: Path) -> None:
+    data = fs_picture(apid, cookie)
     tmp = dest.with_suffix(".tmp")
     tmp.write_bytes(data)
     os.replace(tmp, dest)

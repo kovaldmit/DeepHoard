@@ -341,6 +341,10 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
 #viewer .pg{flex:1;overflow:auto;background:var(--sunk);border-radius:10px;margin-top:12px;text-align:center}
 #viewer img{max-width:100%}
 #viewer img.zoom{max-width:none}
+#vwWrap{position:relative;display:inline-block;max-width:100%;vertical-align:top}
+#vwWrap.zoom{max-width:none}
+#vwWrap img{display:block}
+#vwBox{position:absolute;border:2px solid #dc2828;box-shadow:0 0 0 2px rgba(255,255,255,.7);border-radius:2px;pointer-events:none}
 #off{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;text-align:center;padding:30px;z-index:10}
 </style>
 </head>
@@ -614,7 +618,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     <button class="btn sm" id="vwZoom"></button>
     <button class="btn sm primary" id="vwClose" data-t="close"></button>
   </div>
-  <div class="pg"><img id="vwImg" alt=""></div>
+  <div class="pg"><span id="vwWrap"><img id="vwImg" alt=""><span id="vwBox" hidden></span></span></div>
 </div></dialog>
 
 <div id="off" hidden><div><h1 id="offH" data-t="off_h"></h1><p class="lead" id="offT"></p></div></div>
@@ -927,6 +931,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     k_pdf: ['PDF', 'PDF', 'PDF', "PDF"],
     k_wiki: ['Вікісховище', 'Wikimedia Commons', 'Wikimedia', "Викисклад"],
     k_fs: ['FamilySearch', 'FamilySearch', 'FamilySearch', "FamilySearch"],
+    dl_closed: ['Пропущено закриті кадри: {0}. FamilySearch відкриває їх не всім.', 'Closed frames skipped: {0}. FamilySearch does not open them to everyone.', 'Gesloten opnamen overgeslagen: {0}. FamilySearch stelt ze niet voor iedereen open.', "Пропущено закрытых кадров: {0}. FamilySearch открывает их не всем."],
     s_queued: ['у черзі', 'in the queue', 'in de wachtrij', "в очереди"],
     s_noq: ['чекає на прізвища', 'waiting for surnames', 'wacht op achternamen', "ожидает ввода фамилий"],
     s_stopped: ['зупинено на {0}%', 'stopped at {0}%', 'gestopt op {0}%', "остановлено на {0}%"],
@@ -1026,7 +1031,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     w_n: ['Знайдено файлів: {0}. Зніміть позначки з непотрібних.', 'Files found: {0}. Untick the ones you do not need.', 'Bestanden gevonden: {0}. Vink uit wat u niet nodig hebt.', "Найдено файлов — {0}. Снимите отметки с ненужных."],
     w_sel: ['Вибрано: {0}, {1}', 'Chosen: {0}, {1}', 'Gekozen: {0}, {1}', "Выбрано — {0}, {1}"],
     w_pick: ['Позначте хоча б один файл.', 'Tick at least one file.', 'Vink minstens één bestand aan.', "Отметьте хотя бы один файл."],
-    fs_warn: ['<b>Ризик для акаунта.</b> Правила <button class="link" data-open="fs_home">FamilySearch</button> забороняють завантажувати знімки програмами: акаунт можуть заблокувати. Програма качає повільно і зупиняється після першої відмови сайту.', '<b>Risk for the account.</b> The rules of <button class="link" data-open="fs_home">FamilySearch</button> forbid downloading images with programs: the account can be blocked. The program downloads slowly and stops at the first refusal of the site.', '<b>Risico voor het account.</b> De regels van <button class="link" data-open="fs_home">FamilySearch</button> verbieden het downloaden van afbeeldingen met programma\'s: het account kan worden geblokkeerd. Het programma downloadt langzaam en stopt bij de eerste weigering van de site.', "<b>Риск блокировки учётной записи.</b> Правила <button class=\"link\" data-open=\"fs_home\">FamilySearch</button> запрещают скачивать изображения с помощью программ. Ваш аккаунт могут заблокировать. Программа загружает страницы медленно и останавливается при первом отказе сайта."],
+    fs_warn: ['<b>Ризик для акаунта.</b> Правила <button class="link" data-open="fs_home">FamilySearch</button> забороняють завантажувати знімки програмами: акаунт можуть заблокувати. Програма качає повільно, закриті кадри пропускає і зупиняється, коли сайт просить зачекати або увійти знову.', '<b>Risk for the account.</b> The rules of <button class="link" data-open="fs_home">FamilySearch</button> forbid downloading images with programs: the account can be blocked. The program downloads slowly, skips closed frames and stops when the site asks to wait or to sign in again.', '<b>Risico voor het account.</b> De regels van <button class="link" data-open="fs_home">FamilySearch</button> verbieden het downloaden van afbeeldingen met programma\'s: het account kan worden geblokkeerd. Het programma downloadt langzaam, slaat gesloten beelden over en stopt wanneer de site vraagt om te wachten of opnieuw aan te melden.', "<b>Риск блокировки учётной записи.</b> Правила <button class=\"link\" data-open=\"fs_home\">FamilySearch</button> запрещают скачивать изображения с помощью программ. Ваш аккаунт могут заблокировать. Программа загружает страницы медленно, пропускает закрытые кадры и останавливается, когда сайт просит подождать или войти снова."],
     fs_risk: ['Я розумію ризик і беру його на себе', 'I understand the risk and take it on myself', 'Ik begrijp het risico en neem het op mij', "Я понимаю и принимаю риск"],
     fs_in: ['Увійти у FamilySearch', 'Sign in to FamilySearch', 'Aanmelden bij FamilySearch', "Войти в FamilySearch"],
     fs_ok: ['Вхід виконано', 'Signed in', 'Aangemeld', "Вход выполнен"],
@@ -1153,6 +1158,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     [/^Забагато прізвищ: не більше 300\.$/, 'Too many surnames: no more than 300.', "Можно добавить до 300 фамилий."], [/^Такого пошуку немає\.$/, 'No such search.', "Такого поиска нет."], [/^Такого завантаження немає\.$/, 'No such download.', "Такой загрузки нет."], [/^Невідома дія\.$/, 'Unknown action.', "Неизвестное действие."],
     [/^Позначте, що ви розумієте ризик.*/, 'Tick that you understand the risk for your account.', "Отметьте, что понимаете риск для учётной записи."], [/^Кадри мають бути в межах від 1 до (\d+)\.$/, 'Frames must be between 1 and $1.', "Номера кадров должны быть от 1 до $1."], [/^Немає доступу до папки: /, 'No access to the folder: ', "Нет доступа к папке "],
     [/^Оновлення беремо лише з https-адреси\.$/, 'Updates are taken only from an https address.', "Для обновлений разрешены только адреса HTTPS."], [/^Архів оновлення завеликий\.$/, 'The update archive is too large.', "Слишком большой архив обновления."], [/^Для цього кадру немає посилання на оригінал\.$/, 'This frame has no link to the original.', "У кадра нет ссылки на оригинал."],
+    [/^FamilySearch відповів помилкою (\d+): переспрямування на /, 'FamilySearch answered with error $1: redirect to ', "FamilySearch вернул ошибку $1: перенаправление на "],
     [/^FamilySearch відповів помилкою (\d+)/, 'FamilySearch answered with error $1', "FamilySearch вернул ошибку $1"],
     [/^FamilySearch не знає такої плівки.*/, 'FamilySearch does not know this film. Check the number.', "FamilySearch не находит плёнку. Проверьте номер."],
     [/^FamilySearch просить зупинитися.*/, 'FamilySearch asks to stop (too many requests). Wait a few hours and press Resume.', "FamilySearch просит приостановить загрузку из-за большого числа запросов. Подождите несколько часов и нажмите «Продолжить»."],
@@ -1701,6 +1707,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     var h = '<div class="row' + (movable ? '' : ' fixed') + '"' + (movable ? ' draggable="true"' : '') + ' data-row="' + x.id + '">' + (movable ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : '') +
       '<span class="st ' + st + '"></span><div class="t"><b>' + esc(x.name) + '</b><span class="muted small">' + T('k_' + x.kind) + ' · ' + esc(statusText(x) + offText(x)) + '</span>' +
       (lv && d ? '<div class="bar" style="margin-top:8px"><i style="width:' + pct.toFixed(1) + '%"></i></div>' : '') + '</div><div class="acts">' + a + '</div></div>';
+    if (x.closed) h += '<div class="small muted" style="margin-top:4px">' + esc(T('dl_closed', x.closed)) + '</div>';
     if (x.status === 'error') h += '<div class="err small" style="margin-top:4px">' + (x.phase === 'download' ? esc(errText(x.error)) : (x.hint === 'vram' || x.hint === 'ram' ? esc(T('e_' + x.hint)) + '<details>' : T('e_search') + '<button class="link" data-open="contact">' + T('e_write') + '</button>.<details>') + '<summary>' + T('details') + '</summary><pre>' + esc(x.error) + '</pre></details>') + '</div>';
     return h;
   }
@@ -2063,7 +2070,7 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
         '<button class="mk-btn no' + (st === 'no' ? ' on' : '') + '" data-mk="no">✕ ' + T('mk_no') + '</button></span>' +
         (r.url ? '<a class="btn sm ghost" target="_blank" rel="noopener noreferrer" href="' + esc(r.url) + '">' + T('fi_org') + '</a>' : '') +
         (r.origin ? '<button class="btn sm ghost" data-org="' + esc(r.frame) + '" data-job="' + job + '">' + T('fi_org') + '</button>' : '') +
-        '<button class="btn sm" data-job="' + job + '" data-img="' + esc(r.image) + '" data-frame="' + esc(r.frame) + '">' + T('fi_open') + '</button></div>' +
+        '<button class="btn sm" data-job="' + job + '" data-img="' + esc(r.image) + '" data-frame="' + esc(r.frame) + '"' + (r.box && r.box.length === 4 ? ' data-box="' + esc(r.box.join(',')) + '"' : '') + '>' + T('fi_open') + '</button></div>' +
         (r.crop ? '<img loading="lazy" alt="" src="/img/' + job + '/crop/' + r.crop.split('/').map(encodeURIComponent).join('/') + '">' : '') +
         '<div class="tx">' + esc(t.slice(0, m[0])) + '<mark>' + esc(t.slice(m[0], m[1])) + '</mark>' + esc(t.slice(m[1])) + '</div>' +
         '<div class="note-row"><input class="note-in" data-note="1" maxlength="300" placeholder="' + esc(T('mk_note_ph')) + '" value="' + esc(r.note || '') + '"></div><div class="mk-hist">' + logHtml(r) + '</div></div>';
@@ -2095,14 +2102,29 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
   function findRow(job, key) {
     return RES && RES.rows.filter(function (r) { return (r.job || RES.sum.id) === job && (r.key || r.image || r.frame) === key; })[0];
   }
-  var VW = { job: '', img: '', prev: '', next: '' };
-  function openViewer(job, img, frameLabel) {
+  var VW = { job: '', img: '', prev: '', next: '', box: null, boxImg: '' };
+  // the red box of the find on the page: its pixels are those of the panel shown, so it is placed in % of the picture
+  function placeBox(scroll) {
+    var el = $('vwBox'), im = $('vwImg'), b = VW.box;
+    var on = !!b && VW.img === VW.boxImg && im.complete && im.naturalWidth > 0;
+    el.hidden = !on;
+    if (!on) return;
+    var w = im.naturalWidth, h = im.naturalHeight, x0 = Math.max(0, b[0]), y0 = Math.max(0, b[1]);
+    el.style.left = (100 * x0 / w) + '%'; el.style.top = (100 * y0 / h) + '%';
+    el.style.width = (100 * (Math.min(w, b[2]) - x0) / w) + '%';
+    el.style.height = (100 * (Math.min(h, b[3]) - y0) / h) + '%';
+    if (scroll) el.scrollIntoView({ block: 'center', inline: 'center' });
+  }
+  $('vwImg').onload = function () { placeBox(true); };
+  function openViewer(job, img, frameLabel, box) {
+    if (box !== undefined) { VW.box = box; VW.boxImg = box ? img : ''; }
     VW.job = job; VW.img = img; VW.prev = ''; VW.next = '';
+    $('vwBox').hidden = true;
     var lbl = frameLabel || img.replace(/\.[^.]+$/, '');
     $('vwT').textContent = T('vw_page', lbl); $('vwPos').textContent = '';
     $('vwPrev').disabled = true; $('vwNext').disabled = true;
     $('vwPrev').title = T('vw_prev'); $('vwNext').title = T('vw_next');
-    $('vwImg').className = ''; $('vwZoom').textContent = T('zoom');
+    $('vwImg').className = ''; $('vwWrap').className = ''; $('vwZoom').textContent = T('zoom');
     $('vwImg').src = '/img/' + job + '/panel/' + encodeURIComponent(img);
     if (!$('viewer').open) $('viewer').showModal();
     api('/api/panels?job=' + encodeURIComponent(job) + '&image=' + encodeURIComponent(img)).then(function (d) {
@@ -2139,7 +2161,8 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     var o = e.target.closest('[data-org]');
     if (o) return api('/api/origin', { job: o.dataset.job, frame: o.dataset.org }).catch(oops);
     var b = e.target.closest('[data-img]'); if (!b) return;
-    openViewer(b.dataset.job, b.dataset.img, b.dataset.frame);
+    var bx = (b.dataset.box || '').split(',').map(Number);
+    openViewer(b.dataset.job, b.dataset.img, b.dataset.frame, bx.length === 4 && bx.every(isFinite) ? bx : null);
   };
   $('fiCards').addEventListener('change', function (e) {
     var inp = e.target.closest('[data-note]');
@@ -2153,7 +2176,10 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
     if (e.key === 'Enter' && e.target.matches('[data-note]')) { e.preventDefault(); e.target.blur(); }
   });
   $('vwClose').onclick = function () { $('viewer').close(); };
-  $('vwZoom').onclick = $('vwImg').onclick = function () { var z = $('vwImg').classList.toggle('zoom'); $('vwZoom').textContent = T(z ? 'unzoom' : 'zoom'); };
+  $('vwZoom').onclick = $('vwImg').onclick = function () {
+    var z = $('vwImg').classList.toggle('zoom'); $('vwWrap').classList.toggle('zoom', z); $('vwZoom').textContent = T(z ? 'unzoom' : 'zoom');
+    placeBox(true);
+  };
 
   // ------------------------------------------------------------ agent
   // Genealogy Agent Bench, runs up to 2026-12-05 (points out of 100)
@@ -2183,8 +2209,8 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       'Для плёнок используй check_familysearch и add_familysearch. Только я могу войти в FamilySearch и принять риск.',
       'Очередью управляют move, stop, resume и set_power. Удалять через remove можно только по моей просьбе.',
       'Проверяй status время от времени. Поиск может длиться несколько часов.',
-      'Через overview смотри книги всех поисков по приходам и годам и статистику фамилий. Через review_finds выбирай находки по приходу, годам, книге, фамилии и статусу проверки. Мои отметки доступны тебе только для чтения.',
-      'Через get_finds получи строки и страницы. Каждую находку проверь по изображению. Отделяй предположения от фактов. Не выдумывай имена, даты и родственные связи.'
+      'Через overview смотри книги всех поисков по приходам и годам и статистику фамилий. Через review_finds выбирай находки по приходу, годам, книге, фамилии и статусу проверки.',
+      'Через get_finds получи строки и страницы. Каждую находку проверь по изображению и запиши итог через set_mark: yes (наш человек), doubt (сомнительно) или no (не наш), с короткой заметкой. Я вижу ту же отметку в программе. Отделяй предположения от фактов. Не выдумывай имена, даты и родственные связи.'
     ].join('\n');
     return ['You operate DeepHoard, a program running on my computer. It finds surnames in scans of handwritten parish registers (old Russian-language Cyrillic handwriting) and shows the lines where a surname may be written.',
       '',
@@ -2207,7 +2233,8 @@ pre.prompt{max-height:none;font-size:13.5px;padding:14px 16px;margin-top:14px}
       '- move, stop, resume, set_power: order the queue and choose how much of the computer the search takes.',
       '- get_finds: the finds, best first: the line as the model read it, the image files of the line and of the whole page, and a link to the original frame on its site.',
       '- overview: all books of all searches by parish and year, with progress and how many finds of every surname are sure, confirmed, doubtful, rejected or not checked yet.',
-      '- review_finds: finds chosen by parish, years, book, surname and check, with my notes. My marks are read only for you.',
+      '- review_finds: finds chosen by parish, years, book, surname and check, with my notes.',
+      '- set_mark: after you checked a find on its image, mark it yes (our person), doubt (doubtful) or no (not ours) and add a short note. I see the same mark in the program.',
       '- remove: delete a book together with its finds. Only when I ask for it.',
       '',
       'Rules:',

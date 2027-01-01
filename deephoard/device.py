@@ -80,6 +80,13 @@ def synchronize() -> None:
         torch.xpu.synchronize()
 
 
+def out_of_memory(e: Exception) -> bool:
+    """torch.OutOfMemoryError on CUDA, a RuntimeError "... out of memory" on MPS; Intel's driver has words of its own
+    (UR_RESULT_ERROR_OUT_OF_DEVICE_MEMORY)."""
+    t = str(e).lower()
+    return "out of memory" in t or "out_of_device_memory" in t
+
+
 def empty_cache() -> None:
     if DEVICE == "cuda":
         torch.cuda.empty_cache()
@@ -87,13 +94,6 @@ def empty_cache() -> None:
         torch.mps.empty_cache()
     elif DEVICE == "xpu":
         torch.xpu.empty_cache()
-
-
-def out_of_memory(e: Exception) -> bool:
-    """torch.OutOfMemoryError on CUDA, a RuntimeError "... out of memory" on MPS; Intel's driver has words of its own
-    (UR_RESULT_ERROR_OUT_OF_DEVICE_MEMORY)."""
-    t = str(e).lower()
-    return "out of memory" in t or "out_of_device_memory" in t
 
 
 def in_parts(parts: list[list], run, smaller=None):
@@ -119,3 +119,14 @@ def in_parts(parts: list[list], run, smaller=None):
             todo += [part[h:], part[:h]]
             continue
         yield part, res
+
+
+MPS_SPARE = 2 << 30  # Apple: unused memory (bytes) the allocator may hold before it is given back
+
+
+def trim_cache() -> None:
+    """Apple only. PyTorch keeps freed blocks for reuse, and lines of ever new widths need ever new blocks: on a long
+    book the unused part grew past 10 GB and the computer swapped, so every frame took longer than the one before.
+    Gives the unused blocks back once they pass MPS_SPARE. Does not touch live tensors, so the results are the same."""
+    if DEVICE == "mps" and torch.mps.driver_allocated_memory() - torch.mps.current_allocated_memory() > MPS_SPARE:
+        torch.mps.empty_cache()
